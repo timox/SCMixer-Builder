@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       model_name:
-        description: Nom public du modèle (lettres A-Z, chiffres, espaces et tirets, vide pour le nom par défaut)
+        description: Nom du dossier dans models/ ou all pour tous. Avec un JSON direct, nom du programme.
         type: string
         required: false
       model:
-        description: Modèle envoyé par SCMixer (scmixer.gz64:…) ou JSON scmixer.mixer.v3 de moins de 65 535 caractères ; vide pour le modèle 4 platines
+        description: Export SCMixer prioritaire. Laisser vide pour un dossier, ou les deux champs vides pour les quatre platines.
         type: string
         required: false
       verify_audio:
@@ -22,11 +22,29 @@ run-name: SCMixer Builder · ${{ inputs.model_name || (inputs.model && 'SCMixer 
 permissions:
   contents: read
 jobs:
+  selection:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.models.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: models
+        run: python3 -B scripts/models.py select
   portable:
+    needs: selection
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include: ${{ fromJSON(needs.selection.outputs.jobs) }}
+    name: Windows x64 · ${{ matrix.folder || matrix.mode }}
     runs-on: windows-2022
     timeout-minutes: 35
     env:
       PYTHONUTF8: '1'
+      MODEL_FOLDER: ${{ matrix.folder || '' }}
       SCMIXER_SHA: 3d485a0ce7e34e0db0aa6841d4ef59ce6b424192
       VERIFY_AUDIO: ${{ inputs.verify_audio }}
     steps:
@@ -35,6 +53,16 @@ jobs:
         with:
           repository: timox/SCMixer
           ref: ${{ env.SCMIXER_SHA }}
+          persist-credentials: false
+      - name: Charger le modèle et le lecteur de Builder
+        if: matrix.mode == 'folder'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          path: builder
+          sparse-checkout: |
+            scripts
+            models/${{ matrix.folder }}
           persist-credentials: false
       - name: Contrôler la révision et les entrées
         shell: pwsh
@@ -51,6 +79,10 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
+      - name: Lire le fichier model.json
+        if: matrix.mode == 'folder'
+        shell: cmd
+        run: python -B builder/scripts/models.py adapt "%RUNNER_TEMP%\model-event.json"
       # Le moteur écrit le script sclang des SynthDefs du graphe (engine/tools/portable-sc.mjs).
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -84,6 +116,7 @@ jobs:
           set "PATH=%QT_ROOT_DIR%\..\..\Tools\mingw1310_64\bin;%PATH%"
           rem Le générateur inscrit GITHUB_SHA dans build.json et dans la ressource Windows.
           set "GITHUB_SHA=%SCMIXER_SHA%"
+          if defined MODEL_FOLDER set "GITHUB_EVENT_PATH=%RUNNER_TEMP%\model-event.json"
           "%PORTABLE_PYTHON%" experiments/qt-faust/portable/build.py
       - name: Conserver la provenance des deux dépôts
         shell: pwsh
@@ -93,6 +126,7 @@ jobs:
           @{
             builder = $env:GITHUB_REPOSITORY
             builderCommit = $env:GITHUB_SHA
+            modelFolder = $env:MODEL_FOLDER
             source = 'timox/SCMixer'
             sourceCommit = $env:SCMIXER_SHA
             run = $env:GITHUB_RUN_ID

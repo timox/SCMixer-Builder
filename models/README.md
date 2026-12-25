@@ -1,0 +1,11 @@
+# Modèles à compiler
+
+Enregistrez le circuit et la maquette dans SCMixer puis choisissez **Exporter → Exporter le JSON…**. Renommez cet export `model.json`. Le fichier homonyme extrait d’un ZIP compilé utilise un autre format.
+
+Pour les quatre platines, déposez par exemple le fichier sous `models/Mix4/model.json`. Sur GitHub, depuis la racine du dépôt, choisissez **Add file → Create new file**, saisissez le chemin complet, collez le JSON et validez le commit. Dans un dépôt public, le modèle et ses versions successives sont publics. Pour un modèle confidentiel, utilisez une copie privée.
+
+Dans **Actions → SCMixer Builder · Windows x64 → Run workflow**, choisissez la branche, laissez `model` vide et indiquez `Mix4` dans `model_name`. Pour compiler tous les dossiers, indiquez `all`. Attendez la vérification finale avant de récupérer chaque ZIP sous **Artifacts**.
+
+Chaque dossier directement sous `models/` doit contenir son propre `model.json`. Respectez la casse. Utilisez de 1 à 60 caractères ASCII, commencez par une lettre ou un chiffre et limitez les séparateurs aux espaces et tirets. Évitez les espaces finaux et les noms réservés sous Windows. Le nom `all` est réservé. Les espaces et tirets consécutifs donnent un seul tiret dans le nom du ZIP. Donnez des noms distincts même après cette conversion.
+
+Le dépôt d’un fichier ne lance aucune compilation. Le modèle de référence reste accessible en laissant les deux champs vides.
