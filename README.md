@@ -22,29 +22,35 @@ Pour mettre à jour une ancienne copie du template, récupérez ensemble [le wor
 ## Essayer les quatre platines
 
 1. Dans votre dépôt, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow**.
-2. Laissez les champs texte vides pour utiliser le [modèle de référence à quatre platines](https://github.com/timox/SCMixer/blob/3d485a0ce7e34e0db0aa6841d4ef59ce6b424192/experiments/qt-faust/portable/default-model.json) avec sorties Master et Cue. Cochez le test audio pour contrôler les sondes et la réponse du fader avec un signal synthétique.
+2. Laissez les champs texte vides pour utiliser le [modèle de référence à quatre platines](https://github.com/timox/SCMixer/blob/a938a1897f33013fbf7cf41271c2ff669b907cd7/experiments/qt-faust/portable/default-model.json) avec sorties Master et Cue. Cochez le test audio pour contrôler les sondes et la réponse du fader avec un signal synthétique.
 3. Lancez le workflow. Attendez la réussite de la vérification finale, puis téléchargez le ZIP dans **Artifacts**. Extrayez tout le dossier et lancez le fichier EXE. Gardez les DLL à ses côtés.
 
 La compilation est expérimentale. Le test automatique ne vérifie pas votre interface audio physique. Commencez à faible volume et comparez le rendu avec SCMixer.
 
+## Compiler une maquette avec MIDI ou OSC
+
+Si vous activez MIDI ou OSC, SuperCollider exécute le modèle. Extrayez tout le ZIP et gardez le dossier `supercollider/` à côté de l’EXE. Le ZIP passe alors d’environ 26 Mo à 155 Mo. Dans un dépôt privé, chaque ZIP conservé compte dans le quota de stockage GitHub Actions, y compris pour un lot.
+
+La compilation accepte aussi les commandes Mix et Volume de sortie placées sur un onglet. Pour profiter de l’optimisation des bandes traitées par paires, recompilez votre export existant.
+
 ## Créer son dépôt privé
 
 1. Ouvrez [Use this template → Create a new repository](https://github.com/timox/SCMixer-Builder/generate). Sélectionnez votre compte, nommez le dépôt et choisissez **Private**.
-2. Vérifiez le badge **Private**, les collaborateurs et la présence de `.github/workflows/portable.yml` sur la branche par défaut. Si votre copie est antérieure à l’ajout du workflow, copiez-y ce fichier manuellement.
+2. Vérifiez le badge **Private**, les collaborateurs et la présence de `.github/workflows/portable.yml` sur la branche par défaut.
 3. Vérifiez que GitHub Actions est autorisé et consultez votre quota de minutes Windows. Faites un premier essai avec les quatre platines. Aucun secret de dépôt supplémentaire n’est requis.
 
-Chaque copie est indépendante. GitHub ne synchronise pas automatiquement les prochaines mises à jour du modèle.
+Chaque copie est indépendante. GitHub ne synchronise pas automatiquement les prochaines mises à jour du modèle. Pour mettre à jour une ancienne copie, reprenez ensemble [.github/workflows/portable.yml](.github/workflows/portable.yml), [scripts/models.py](scripts/models.py) et [models/README.md](models/README.md) depuis la même révision de Builder. Conservez vos dossiers de modèles et vos adaptations locales.
 
 ## Compiler depuis l’éditeur de SCMixer
 
-Dans une version équipée des [réglages GitHub](https://github.com/timox/SCMixer/blob/3d485a0ce7e34e0db0aa6841d4ef59ce6b424192/docs/preparer-une-maquette-portable.md#renseigner-le-jeton-github), enregistrez le circuit et la maquette.
+Dans une version équipée des [réglages GitHub](https://github.com/timox/SCMixer/blob/a938a1897f33013fbf7cf41271c2ff669b907cd7/docs/preparer-une-maquette-portable.md#renseigner-le-jeton-github), enregistrez le circuit et la maquette.
 
 1. Créez un jeton GitHub à grain fin limité à votre dépôt privé avec **Actions → Read and write**.
 2. Sous **Exporter → Réglages GitHub…**, indiquez votre dépôt (`votre-compte/SCMixer-Builder`), la branche et le jeton. Gardez le jeton sur votre ordinateur. Ne le placez jamais dans un champ du workflow ou dans Git.
 3. Vérifiez la destination et choisissez **Exporter → Lancer la compilation Windows**. L’éditeur transmet le modèle directement au workflow sans l’ajouter à Git.
 4. Suivez la demande dans **Exporter → Ouvrir la compilation Windows**. Après extraction du ZIP, **Associer un build…** permet de charger `build.json` dans le modèle d’origine si ses révisions correspondent.
 
-Créer une copie de ce dépôt ne change aucun réglage de SCMixer. Les artefacts expirent selon la durée de conservation de GitHub Actions.
+Par défaut, SCMixer cible `timox/SCMixer` sur `main`. Créer une copie de ce dépôt ne change aucun réglage de SCMixer. Les artefacts expirent selon la durée de conservation de GitHub Actions.
 
 ## Contrat et provenance
 
@@ -59,4 +65,4 @@ Le workflow accepte uniquement `workflow_dispatch` sur la branche choisie. Il s�
 
 Le ZIP contient `model.json` (graphe et interface compilés), `build.json` (version, empreinte du modèle, commit de SCMixer et numéro d’exécution) et `provenance.json` (dépôts et commits de SCMixer et du workflow Builder, dossier sélectionné le cas échéant). Conservez l’export original pour recompiler le modèle.
 
-La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/3d485a0ce7e34e0db0aa6841d4ef59ce6b424192). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez les deux modes d’envoi.
+La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/a938a1897f33013fbf7cf41271c2ff669b907cd7). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez les deux modes d’envoi.
