@@ -49,7 +49,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       MODEL_FOLDER: ${{ matrix.folder || '' }}
-      SCMIXER_SHA: a938a1897f33013fbf7cf41271c2ff669b907cd7
+      SCMIXER_SHA: 791ff16b3949a1d2ced967b742a6d506b8e8aa3c
       VERIFY_AUDIO: ${{ inputs.verify_audio }}
     steps:
       - name: Charger les sources SCMixer
