@@ -135,7 +135,7 @@
                     8
                 ],
                 "kind": "source",
-                "name": "src-11",
+                "name": "mixxx",
                 "ops": [
                     {
                         "args": {
@@ -190,7 +190,7 @@
                             "maxHz": 20000,
                             "minHz": 20,
                             "mul": 1,
-                            "mxVar0": 0,
+                            "mxVar0": 10,
                             "mxVar1": 0,
                             "mxVar2": 0,
                             "mxVar3": 15,
@@ -448,8 +448,8 @@
                             "maxHz": 20000,
                             "minHz": 20,
                             "mul": 1,
-                            "mxVar0": 0,
-                            "mxVar1": 0,
+                            "mxVar0": 0.75,
+                            "mxVar1": 0.4375,
                             "mxVar2": 0,
                             "mxVar3": 15,
                             "mxVar4": 20000,
@@ -587,7 +587,7 @@
                     },
                     {
                         "args": {
-                            "controlLag": 2,
+                            "controlLag": 0,
                             "dcBlock": 0,
                             "gain": 1
                         },
@@ -634,7 +634,7 @@
                             "balance": 0.5,
                             "balanceLevel": 1,
                             "center": 0,
-                            "controlLag": 2,
+                            "controlLag": 0,
                             "levelComp": 0.5,
                             "mute": 0,
                             "pairSide0": -1,
@@ -871,7 +871,7 @@
                             "eqBand8Q": 0.71,
                             "eqBand8Steep": 0,
                             "eqBypass": 0,
-                            "eqControlLag": 2,
+                            "eqControlLag": 0,
                             "eqHigh": 0.5,
                             "eqHighAdd": 0,
                             "eqHighFreq": 8000,
@@ -1955,7 +1955,7 @@
                             "eqBand8Q": 0.71,
                             "eqBand8Steep": 0,
                             "eqBypass": 0,
-                            "eqControlLag": 2,
+                            "eqControlLag": 0,
                             "eqHigh": 0.5,
                             "eqHighAdd": 0,
                             "eqHighFreq": 8000,
@@ -2884,7 +2884,7 @@
                     },
                     {
                         "args": {
-                            "mixControlLag": 0,
+                            "mixControlLag": 2,
                             "mixVolume": 1
                         },
                         "bus": 0,
@@ -2936,90 +2936,111 @@
         "interface": {
             "blocks": {
                 "o0": {
-                    "color": "#d9845a",
                     "tab": 3
                 },
                 "o1": {
-                    "color": "#d9845a",
                     "tab": 3
+                },
+                "s0": {
+                    "color": "#d9845a",
+                    "tab": 2
+                },
+                "s0.b1": {
+                    "color": "#d9845a"
+                },
+                "s0.b2": {
+                    "color": "#d9845a"
+                },
+                "s0.b3": {
+                    "color": "#d9845a"
                 }
             },
             "constants": [
-                "input.controlLag",
-                "mix.controlLag",
-                "output.eq.eqLowAdd",
-                "output.eq.eqMidAdd",
-                "output.eq.eqHighAdd",
-                "output.eq.eqControlLag",
                 "output.mix.mixControlLag"
             ],
+            "control": {
+                "device": true,
+                "engines": [
+                    "midi",
+                    "osc"
+                ]
+            },
             "dsp": {
-                "band": {
-                    "color": "#d98a3d"
-                },
                 "input": {
-                    "color": "#ee8a5f",
+                    "knob": "machined",
                     "tab": 1
                 },
                 "mix": {
-                    "color": "#e5678a"
-                },
-                "output.eq": {
-                    "color": "#f0df8a",
-                    "knob": "machined"
-                },
-                "output.mix": {
-                    "color": "#f2a3c7"
+                    "knob": "machined",
+                    "tab": 4
                 },
                 "variant.c7056da4325b4085a2d066ac777278a9": {
-                    "color": "#ffc46b"
+                    "knob": "machined"
                 }
             },
-            "knob": "machined",
             "pages": {
-                "3": {
+                "2": {
                     "cells": {
-                        "#1": 2,
-                        "o0": 10,
-                        "o1": 11
+                        "#1": 4,
+                        "#2": 5,
+                        "#3": 6,
+                        "#4": 7,
+                        "s0.b0": 0,
+                        "s0.b1": 1,
+                        "s0.b2": 2,
+                        "s0.b3": 3
                     },
-                    "columns": 2,
+                    "columns": 4,
                     "elements": {
                         "#1": {
                             "kind": "meter",
-                            "lane": "o0",
-                            "shape": "needle",
-                            "span": [
-                                2,
-                                4
-                            ]
+                            "lane": "s0"
+                        },
+                        "#2": {
+                            "kind": "meter",
+                            "lane": "s0"
+                        },
+                        "#3": {
+                            "kind": "meter",
+                            "lane": "s0"
+                        },
+                        "#4": {
+                            "at": 5,
+                            "kind": "meter",
+                            "lane": "s0"
                         }
                     }
                 }
             },
-            "probe": "spectrum",
+            "probes": {
+                "s0": [
+                    -1,
+                    7,
+                    9,
+                    11
+                ]
+            },
             "shapes": {
                 "band.level": "hconsole",
-                "output.mix.mixVolume": "hconsole"
+                "mix.volume": "hconsole",
+                "output.mix.mixVolume": "console"
             },
             "tabs": [
                 "Entrée",
-                "traitement",
+                "mixxx",
                 "Sortie",
-                "t2"
+                "mix afterwarm4"
             ],
             "values": {
-                "input.controlLag": 2,
-                "mix.controlLag": 2,
-                "output.eq.eqControlLag": 2
+                "output.mix.mixControlLag": 2
             }
         }
     },
     "model": {
-        "id": "preset-58",
-        "layoutRevision": "d946fdf1086b911de8a52047cac1595093aebf73cf3d7a7bb605991efea4545c",
-        "revision": "ce543036bf1d5b8760f51e55b0830b958934be8ce56010955b2a3ba90833bd91"
+        "id": "preset-60",
+        "layoutRevision": "9a37d858d0ba23837c50e9c395aad92ac9dfc915866ef909c8e7e785f7146eb6",
+        "revision": "0c9da4c88245e699b8c15e4a7b6a8e7a66d5d8f67280c395f131bde475e65715"
     },
-    "modelName": "Warn4voies-v0.2",
-    "scmixerVersion": "0.2.47"
+    "modelName": "warm4-demo",
+    "scmixerVersion": "0.2.49"
 }
