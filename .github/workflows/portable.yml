@@ -11,15 +11,15 @@ on:
         type: boolean
         default: false
       model:
-        description: Export SCMixer prioritaire. Laisser vide pour un dossier, ou les deux champs vides pour les quatre platines.
+        description: Réservé au JSON envoyé par SCMixer. Laissez vide en lancement manuel.
         type: string
         required: false
       verify_audio:
-        description: Qualifier les sondes et le fader d’une source routée avec un signal de test
+        description: Tester le son et le fader avec un signal généré automatiquement (facultatif)
         type: boolean
         default: false
       request:
-        description: Identifiant de suivi SCMixer (laisser vide pour un essai manuel)
+        description: Réservé à SCMixer pour identifier la compilation. Laissez vide en lancement manuel.
         type: string
         required: false
 run-name: SCMixer Builder · ${{ inputs.model_name || (inputs.draft && 'Brouillon') || (inputs.model && 'SCMixer DJ') || '4 platines' }} · build ${{ github.run_number }} ${{ inputs.request }}
