@@ -4,6 +4,21 @@ Compilez une application audio autonome Windows x64 à partir d’un modèle [SC
 
 **Ce dépôt modèle est public.** Les utilisateurs GitHub connectés peuvent télécharger ses artefacts, y compris les réglages, la maquette et les sources. Créez une copie privée avant de transmettre un modèle confidentiel.
 
+## Compiler depuis un dossier
+
+Déposez un export SCMixer sous [models/](models/README.md), par exemple `models/Mix4/model.json`. Le commit conserve la définition sans lancer de compilation. Pour compiler, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow** sur la branche qui contient le fichier.
+
+| Champ `model_name` | Champ `model` | Résultat |
+|---|---|---|
+| `Mix4` | vide | Compile `models/Mix4/model.json` et nomme l’application Mix4 |
+| `all` | vide | Produit un ZIP par dossier, avec trois compilations simultanées au maximum |
+| vide | vide | Compile le modèle de référence à quatre platines |
+| facultatif | JSON fourni par SCMixer | Compile directement le JSON reçu, même si un dossier porte le même nom |
+
+Le nom d’un dossier doit correspondre exactement. Un dossier inconnu ou une bibliothèque vide pour `all` provoque une erreur. Les échecs de compilation d’un modèle ne bloquent pas les autres modèles du lot. Les archives expirent selon la rétention Actions.
+
+Pour mettre à jour une ancienne copie du template, récupérez ensemble [le workflow](.github/workflows/portable.yml), [le script de sélection](scripts/models.py) et [le guide du dossier](models/README.md).
+
 ## Essayer les quatre platines
 
 1. Dans votre dépôt, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow**.
@@ -37,11 +52,11 @@ Le workflow accepte uniquement `workflow_dispatch` sur la branche choisie. Il s�
 
 | Entrée | Rôle |
 |---|---|
-| `model` | Export SCMixer validé avec les références du modèle et de la maquette, en JSON ou au format compressé `scmixer.gz64:`. Vide pour les quatre platines. |
-| `model_name` | Nom facultatif de l’application et du ZIP. Lettres ASCII, chiffres, espaces et tirets. |
+| `model` | Export SCMixer validé avec les références du modèle et de la maquette, en JSON ou au format compressé `scmixer.gz64:`. Laissez vide pour lire un dossier ou utiliser le modèle de référence. |
+| `model_name` | Dossier, `all`, ou nom facultatif du programme si le JSON est fourni. |
 | `verify_audio` | Active le test audio optionnel. |
 | `request` | Identifiant de suivi affiché dans Actions. Laissez-le vide pour un essai manuel. |
 
-Le ZIP contient `model.json` (graphe et interface compilés), `build.json` (version, empreinte du modèle, commit de SCMixer et numéro d’exécution) et `provenance.json` (dépôts et commits de SCMixer et du workflow Builder). Conservez l’export original pour recompiler le modèle.
+Le ZIP contient `model.json` (graphe et interface compilés), `build.json` (version, empreinte du modèle, commit de SCMixer et numéro d’exécution) et `provenance.json` (dépôts et commits de SCMixer et du workflow Builder, dossier sélectionné le cas échéant). Conservez l’export original pour recompiler le modèle.
 
 La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/3d485a0ce7e34e0db0aa6841d4ef59ce6b424192). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez les deux modes d’envoi.
