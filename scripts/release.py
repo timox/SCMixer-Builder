@@ -75,13 +75,18 @@ def draft(repo, tag, commit, title, notes, archive, checksum):
 
 
 def main(directory, write):
-    repo, sha, run_id, attempt, folder = (os.environ[k] for k in (
-        "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "FOLDER"))
+    repo, sha, run_id, folder = (os.environ[k] for k in (
+        "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "FOLDER"))
     require(not write or os.environ["GITHUB_REF"] == "refs/heads/main", "Brouillons réservés à main.")
     export = json.loads(models.adapt(folder)["inputs"]["model"])
     workflow = Path(".github/workflows/portable.yml").read_text()
     source, = re.findall(r"^ +SCMIXER_SHA: ([0-9a-f]{40})$", workflow, re.M)
-    run = dict(id=run_id, head_sha=sha, run_attempt=int(attempt))
+    # Retrying just this job leaves the original Windows artifact and its attempt intact.
+    jobs = api(repo, f"actions/runs/{run_id}/jobs?filter=all&per_page=100")
+    attempts = [job["run_attempt"] for job in jobs["jobs"]
+                if job["name"] == f"Windows x64 · {folder}" and job["conclusion"] == "success"]
+    require(attempts, "Aucune compilation Windows réussie pour ce dossier.")
+    run = dict(id=run_id, head_sha=sha, run_attempt=max(attempts))
     data = api(repo, f"actions/runs/{run_id}/artifacts?per_page=2")
     require(data["total_count"] == 1 and not data["artifacts"][0]["expired"], "Un ZIP unique est attendu.")
     artifact = data["artifacts"][0]

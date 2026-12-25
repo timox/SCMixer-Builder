@@ -25,6 +25,7 @@ class Publication(unittest.TestCase):
         import re
         self.source = re.search(r"SCMIXER_SHA: ([0-9a-f]{40})", Path(".github/workflows/portable.yml").read_text())[1]
         self.export = dict(format="scmixer.mixer.v3", graph={}, model={"id": "preset-1"})
+        self.producer = dict(name="Windows x64 · Mix4", conclusion="success", run_attempt=1)
         self.refs = []
         self.calls = []
         self.make_zip("Mix4")
@@ -57,6 +58,8 @@ class Publication(unittest.TestCase):
             result = [dict(draft=True, html_url="draft", tag_name=self.tag,
                            assets=[dict(name=p.name, digest="sha256:"+hashlib.sha256(p.read_bytes()).hexdigest())
                                    for p in self.root.glob("SCMixer-*")])]
+        elif "/runs/123/jobs?filter=all" in path:
+            result = dict(jobs=[self.producer])
         elif "/runs/123/artifacts?" in path:
             result = dict(total_count=1, artifacts=[dict(id=4, expired=False, digest="sha256:"+self.digest)])
         else:
@@ -85,10 +88,19 @@ class Publication(unittest.TestCase):
         self.assertEqual(Path(create[-1]).read_text(), self.digest+"  "+Path(create[-2]).name+"\n")
 
     def test_wrong_branch_commit_or_attempt(self):
-        for change in (dict(GITHUB_REF="refs/heads/test"), dict(GITHUB_SHA="c"*40), dict(GITHUB_RUN_ATTEMPT="2")):
+        for change in (dict(GITHUB_REF="refs/heads/test"), dict(GITHUB_SHA="c"*40)):
             with patch.dict(os.environ, change), self.assertRaises(ValueError):
                 self.execute()
         self.assertFalse(self.calls)
+
+    def test_retry_uses_the_successful_windows_attempt(self):
+        with patch.dict(os.environ, GITHUB_RUN_ATTEMPT="2"):
+            self.execute()
+        self.assertEqual(len(self.calls), 1)
+        for change in (dict(run_attempt=2), dict(conclusion="failure"), dict(name="Windows x64 · direct")):
+            with patch.dict(self.producer, change), self.assertRaises(ValueError):
+                self.execute()
+        self.assertEqual(len(self.calls), 1)
 
     def test_existing_draft(self):
         self.execute()
