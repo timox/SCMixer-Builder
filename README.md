@@ -1,6 +1,6 @@
 # SCMixer-Builder
 
-Compilez une application audio autonome Windows x64 à partir d’un modèle [SCMixer](https://github.com/timox/SCMixer). Le [workflow manuel](.github/workflows/portable.yml) récupère les sources, construit l’application et vérifie le ZIP dans le dépôt où vous le lancez. Il ne crée ni release ni brouillon.
+Compilez une application audio autonome Windows x64 à partir d’un modèle [SCMixer](https://github.com/timox/SCMixer). Le [workflow manuel](.github/workflows/portable.yml) récupère les sources, construit l’application et vérifie le ZIP dans le dépôt où vous le lancez. Par défaut, le ZIP reste dans les artefacts Actions. Pour le distribuer, [préparez un brouillon](#publier-un-portable-dans-github-releases).
 
 **Ce dépôt modèle est public.** Les utilisateurs GitHub connectés peuvent télécharger ses artefacts, y compris les réglages, la maquette et les sources. Créez une copie privée avant de transmettre un modèle confidentiel.
 
@@ -37,7 +37,7 @@ La compilation accepte aussi les commandes Mix et Volume de sortie placées sur 
 2. Vérifiez le badge **Private**, les collaborateurs et la présence de `.github/workflows/portable.yml` sur la branche par défaut.
 3. Vérifiez que GitHub Actions est autorisé et consultez votre quota de minutes Windows. Faites un premier essai avec les quatre platines. Aucun secret de dépôt supplémentaire n’est requis.
 
-Chaque copie est indépendante. GitHub ne synchronise pas automatiquement les prochaines mises à jour du modèle. Pour mettre à jour une ancienne copie, reprenez ensemble [.github/workflows/portable.yml](.github/workflows/portable.yml), [scripts/models.py](scripts/models.py) et [models/README.md](models/README.md) depuis la même révision de Builder. Conservez vos dossiers de modèles et vos adaptations locales.
+Chaque copie est indépendante. GitHub ne synchronise pas automatiquement les prochaines mises à jour du modèle. Pour mettre à jour une ancienne copie, reprenez ensemble [.github/workflows/portable.yml](.github/workflows/portable.yml), [scripts/models.py](scripts/models.py), [scripts/release.py](scripts/release.py) et [models/README.md](models/README.md) depuis la même révision de Builder. Conservez vos dossiers de modèles et vos adaptations locales.
 
 ## Compiler depuis l’éditeur de SCMixer
 
@@ -52,29 +52,23 @@ Par défaut, SCMixer cible `timox/SCMixer` sur `main`. Créer une copie de ce d�
 
 ## Publier un portable dans GitHub Releases
 
-La [liste des releases officielles](https://github.com/timox/SCMixer-Builder/releases) donne accès aux versions publiées après expiration des artefacts Actions. Dans un dépôt public, chacun peut télécharger le ZIP. Dans une copie privée, l’accès reste limité aux personnes autorisées.
+1. Dans **Actions → SCMixer Builder · Windows x64 → Run workflow**, gardez la branche **main**.
+2. Cochez **Créer un brouillon de release**. Si vous avez un seul modèle dans `models/`, laissez les champs texte vides. Sinon, indiquez le nom du dossier dans `model_name`. Cliquez sur **Run workflow**.
+3. Après la compilation, ouvrez **Releases** dans votre dépôt et modifiez le brouillon. Vérifiez le ZIP, les notes et les droits de diffusion. Cliquez sur **Publish release** quand vous êtes prêt.
 
-1. Enregistrez l’export dans `models/<nom>/model.json` sur `main`. Vérifiez que vous pouvez distribuer le modèle, ses ressources et les sources. Tout fichier poussé dans un dépôt public est déjà visible dans Git.
-2. Sur `main`, lancez **SCMixer Builder · Windows x64** avec le dossier dans `model_name` et le champ `model` vide. Attendez la réussite du test Windows. Dans l’URL `actions/runs/…`, relevez l’identifiant numérique de l’exécution, différent du numéro de build.
-3. Lancez **Actions → SCMixer Builder · Publier un portable → Run workflow** sur `main`. Indiquez cet identifiant dans `run_id`, le dossier dans `folder` et la version du modèle dans `version` (par exemple `1.0.0`). Laissez `confirmation` vide. Cette simulation ne crée ni tag ni release.
-4. Consultez le résumé, vérifiez le dépôt, sa visibilité et le contenu du ZIP. Extrayez-le, testez le programme et contrôlez les droits de diffusion et l’absence de données privées. La simulation d’une compilation de branche est possible, mais seule une compilation de la même révision de `main` donne une confirmation publiable.
-5. Relancez le même workflow avec les mêmes valeurs et recopiez toute la ligne de confirmation du résumé. Elle lie le dépôt, sa visibilité, le tag et l’empreinte du ZIP. Seul le job final possède `contents: write`. Réservez l’accès en écriture au dépôt aux mainteneurs de confiance et protégez `main` et les tags `portable/**` selon vos règles.
-6. Contrôlez le téléchargement depuis **Releases**. Sur un dépôt public, vérifiez-le aussi sans connexion. Comparez le SHA-256 du ZIP au fichier `.sha256` et testez une extraction neuve.
+Le brouillon reprend la version de l’EXE, le ZIP complet testé sur Windows et le fichier de contrôle SHA-256. Le tag proposé est `portable/<nom>/v<version>`. Une version existante ne sera jamais remplacée. Sur un dépôt public, la release publiée permet de télécharger le ZIP sans compte GitHub. Les artefacts Actions restent visibles selon les droits du dépôt, même si la release est encore en brouillon.
 
-Le tag `portable/<nom>/v<version>` remplace les espaces du nom par des traits de soulignement. La version de distribution du modèle est indépendante de la version interne de l’EXE. Le ZIP transféré est celui de la compilation, sans recompilation. Il contient l’EXE, ses DLL, les manifestes, les sources et, si nécessaire, SuperCollider. Une compilation directe depuis l’éditeur, la référence sans dossier ou un lot de plusieurs ZIP ne sont pas publiables. Recompilez le dossier seul si l’artefact a expiré ou si `main` a changé.
-
-Un tag existant bloque la publication. Si GitHub interrompt le transfert après création du tag, inspectez le tag et les éventuels fichiers ou brouillons dans Releases avant de reprendre. Le workflow ne remplace ni ne supprime une version existante.
-
-Pour ajouter cette fonction à une copie déjà équipée du mode dossier, reprenez ensemble [release.yml](.github/workflows/release.yml), [release.py](scripts/release.py) et [ses tests](scripts/test_release.py). Le jeton utilisé par SCMixer garde ses droits actuels.
+Laissez la case décochée pour les essais, les envois directs depuis SCMixer, la référence et les lots `all`. Sur une branche autre que `main`, la case permet de simuler la préparation sans créer de brouillon. Seul le job de création du brouillon sur `main` dispose de `contents: write`. La publication finale reste manuelle. Le jeton utilisé par SCMixer garde ses droits actuels.
 
 ## Contrat et provenance
 
-Le workflow de compilation accepte uniquement `workflow_dispatch` sur la branche choisie. Il s’exécute avec la permission `contents: read`.
+Le workflow de compilation accepte uniquement `workflow_dispatch` sur la branche choisie. Les étapes de sélection et de compilation utilisent `contents: read`.
 
 | Entrée | Rôle |
 |---|---|
 | `model` | Export SCMixer validé avec les références du modèle et de la maquette, en JSON ou au format compressé `scmixer.gz64:`. Laissez vide pour lire un dossier ou utiliser le modèle de référence. |
 | `model_name` | Dossier, `all`, ou nom facultatif du programme si le JSON est fourni. |
+| `draft` | Prépare un brouillon pour un modèle enregistré. Désactivé par défaut. |
 | `verify_audio` | Active le test audio optionnel. |
 | `request` | Identifiant de suivi affiché dans Actions. Laissez-le vide pour un essai manuel. |
 

@@ -19,6 +19,21 @@ class SelectionTests(unittest.TestCase):
         file.write_text(json.dumps({'format': 'scmixer.mixer.v3', 'model': {'id': 'preset-1'}}))
         return file
 
+    def test_draft_picks_only_folder(self):
+        self.store("warm4")
+        self.assertEqual(select({"draft": "true"}, self.root), [{"mode": "folder", "folder": "warm4"}])
+        self.assertEqual(select({"draft": "false"}, self.root), [{"mode": "default"}])
+        self.store("Console")
+        with self.assertRaisesRegex(ValueError, "Console, warm4"):
+            select({"draft": True}, self.root)
+        self.assertEqual(select({"draft": True, "model_name": "warm4"}, self.root)[0]["folder"], "warm4")
+
+    def test_draft_refuses_direct_and_batch(self):
+        self.store("warm4")
+        for extra in ({"model": "json"}, {"model_name": "all"}):
+            with self.assertRaises(ValueError):
+                select({"draft": True, **extra}, self.root)
+
     def test_editor_wins(self):
         self.store('Mix4')
         for name in ('Mix4', 'all', ''):

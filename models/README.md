@@ -8,4 +8,4 @@ Dans **Actions → SCMixer Builder · Windows x64 → Run workflow**, choisissez
 
 Chaque dossier directement sous `models/` doit contenir son propre `model.json`. Respectez la casse. Utilisez de 1 à 60 caractères ASCII, commencez par une lettre ou un chiffre et limitez les séparateurs aux espaces et tirets. Évitez les espaces finaux et les noms réservés sous Windows. Le nom `all` est réservé. Les espaces et tirets consécutifs donnent un seul tiret dans le nom du ZIP. Donnez des noms distincts même après cette conversion.
 
-Le dépôt d’un fichier ne lance aucune compilation. Le modèle de référence reste accessible en laissant les deux champs vides.
+Le dépôt d’un fichier ne lance aucune compilation. Pour la référence, laissez les champs vides et la case de brouillon décochée. Pour [préparer une release](../README.md#publier-un-portable-dans-github-releases), cochez cette case sur `main`. Si un seul dossier existe, il sera sélectionné automatiquement.
