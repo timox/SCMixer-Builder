@@ -1,6 +1,5 @@
 """Prepare an unpublished release from the current Windows job only."""
 import hashlib
-import models
 import json
 import os
 from pathlib import Path
@@ -9,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+
+import models
 
 
 def require(condition, message):
@@ -51,7 +52,7 @@ def inspect_archive(archive, artifact, run, repo, folder, export, source):
         require(b["executable"].endswith(".exe") and all(z.getinfo(n).file_size for n in required),
                 "Portable incomplet.")
         require(z.testzip() is None, "Archive endommagée.")
-        return digest, names
+        return digest, len(names), b["version"]
 
 
 
@@ -87,10 +88,8 @@ def main(directory, write):
     archive = directory / "portable.zip"
     with archive.open("wb") as out:
         subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{artifact['id']}/zip"], stdout=out, check=True)
-    digest, names = inspect_archive(archive, artifact, run, repo, folder, export, source)
-    with zipfile.ZipFile(archive) as z:
-        version = json.loads(z.read("build.json"))["version"]
-    require(re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+-build[.][0-9]+", version), "Version du ZIP invalide.")
+    digest, count, version = inspect_archive(archive, artifact, run, repo, folder, export, source)
+    require(re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+-build[.][0-9]+(?:-r[0-9]+)?", version), "Version du ZIP invalide.")
     slug = re.sub(r"[ -]+", "-", folder)
     tag = f"portable/{folder.replace(' ', '_')}/v{version}"
     archive = archive.rename(directory / f"SCMixer-{slug}-v{version}-Windows-x64.zip")
@@ -105,7 +104,7 @@ def main(directory, write):
                      f"[SCMixer](https://github.com/timox/SCMixer/commit/{source}) `{source}`\n\n"
                      f"SHA-256 `{digest}`\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-        print(notes.read_text(), f"\n{len(names)} fichiers · `{tag}`\n", file=summary)
+        print(notes.read_text(), f"\n{count} fichiers · `{tag}`\n", file=summary)
         if write:
             url = draft(repo, tag, sha, title, notes, archive, checksum)
             print(f"[Ouvrir le brouillon]({url}) et vérifier le ZIP avant publication.", file=summary)
