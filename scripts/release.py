@@ -1,5 +1,6 @@
 """Promote a single verified portable.yml artifact, preserving the original ZIP."""
 import hashlib
+import html
 import json
 import os
 from pathlib import Path
@@ -115,7 +116,8 @@ def main(directory, write):
     checksum.write_text(f"{digest}  {archive.name}\n")
     title = f"{folder} · {version} · Windows x64"
     notes = directory / "notes.md"
-    notes.write_text(f"## {title}\n\nTéléchargez `{archive.name}` et extrayez le ZIP complet. "
+    link = f"https://github.com/{repo}/releases/download/{quote(tag, safe='')}/{archive.name}"
+    notes.write_text(f"## {title}\n\nTéléchargez [{archive.name}]({link}) et extrayez le ZIP complet. "
                      "Gardez les DLL et le dossier supercollider éventuel à côté de l’EXE.\n\n"
                      f"[Compilation](https://github.com/{repo}/actions/runs/{run_id}) · "
                      f"[Builder](https://github.com/{repo}/commit/{sha}) `{sha}` · "
@@ -123,7 +125,8 @@ def main(directory, write):
                      f"SHA-256 `{digest}`\n")
     expected = f"{repo} {visibility} {tag} {digest}"
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-        print(notes.read_text(), f"\nDépôt **{repo}** ({visibility}) · tag `{tag}` · {len(names)} fichiers\n",
+        print(f"## {title}\n\n[Inspecter le ZIP de la compilation](https://github.com/{repo}/actions/runs/{run_id})"
+              f" · `{archive.name}`\n\nBuilder `{sha}` · SCMixer `{source}`\n\nSHA-256 `{digest}`\n", f"\nDépôt **{repo}** ({visibility}) · tag `{tag}` · {len(names)} fichiers\n",
               file=summary)
         if eligible:
             print("Après inspection du ZIP et des droits de diffusion, recopiez dans **confirmation**\n\n"
@@ -132,7 +135,7 @@ def main(directory, write):
             print("Simulation uniquement. Cette compilation ne correspond pas à main.\n", file=summary)
         print("<details><summary>Contenu du ZIP</summary>\n", file=summary)
         for name in names:
-            print("    " + ascii(name), file=summary)
+            print("    " + html.escape(ascii(name)), file=summary)
         print("\n</details>", file=summary)
         require(not confirmation or confirmation == expected, "Confirmation incorrecte. Relancez une simulation.")
         if write:

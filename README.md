@@ -50,9 +50,26 @@ Dans une version équipée des [réglages GitHub](https://github.com/timox/SCMix
 
 Par défaut, SCMixer cible `timox/SCMixer` sur `main`. Créer une copie de ce dépôt ne change aucun réglage de SCMixer. Les artefacts expirent selon la durée de conservation de GitHub Actions.
 
+## Publier un portable dans GitHub Releases
+
+La [liste des releases officielles](https://github.com/timox/SCMixer-Builder/releases) donne accès aux versions publiées après expiration des artefacts Actions. Dans un dépôt public, chacun peut télécharger le ZIP. Dans une copie privée, l’accès reste limité aux personnes autorisées.
+
+1. Enregistrez l’export dans `models/<nom>/model.json` sur `main`. Vérifiez que vous pouvez distribuer le modèle, ses ressources et les sources. Tout fichier poussé dans un dépôt public est déjà visible dans Git.
+2. Sur `main`, lancez **SCMixer Builder · Windows x64** avec le dossier dans `model_name` et le champ `model` vide. Attendez la réussite du test Windows. Dans l’URL `actions/runs/…`, relevez l’identifiant numérique de l’exécution, différent du numéro de build.
+3. Lancez **Actions → SCMixer Builder · Publier un portable → Run workflow** sur `main`. Indiquez cet identifiant dans `run_id`, le dossier dans `folder` et la version du modèle dans `version` (par exemple `1.0.0`). Laissez `confirmation` vide. Cette simulation ne crée ni tag ni release.
+4. Consultez le résumé, vérifiez le dépôt, sa visibilité et le contenu du ZIP. Extrayez-le, testez le programme et contrôlez les droits de diffusion et l’absence de données privées. La simulation d’une compilation de branche est possible, mais seule une compilation de la même révision de `main` donne une confirmation publiable.
+5. Relancez le même workflow avec les mêmes valeurs et recopiez toute la ligne de confirmation du résumé. Elle lie le dépôt, sa visibilité, le tag et l’empreinte du ZIP. Seul le job final possède `contents: write`. Réservez l’accès en écriture au dépôt aux mainteneurs de confiance et protégez `main` et les tags `portable/**` selon vos règles.
+6. Contrôlez le téléchargement depuis **Releases**. Sur un dépôt public, vérifiez-le aussi sans connexion. Comparez le SHA-256 du ZIP au fichier `.sha256` et testez une extraction neuve.
+
+Le tag `portable/<nom>/v<version>` remplace les espaces du nom par des traits de soulignement. La version de distribution du modèle est indépendante de la version interne de l’EXE. Le ZIP transféré est celui de la compilation, sans recompilation. Il contient l’EXE, ses DLL, les manifestes, les sources et, si nécessaire, SuperCollider. Une compilation directe depuis l’éditeur, la référence sans dossier ou un lot de plusieurs ZIP ne sont pas publiables. Recompilez le dossier seul si l’artefact a expiré ou si `main` a changé.
+
+Un tag existant bloque la publication. Si GitHub interrompt le transfert après création du tag, inspectez le tag et les éventuels fichiers ou brouillons dans Releases avant de reprendre. Le workflow ne remplace ni ne supprime une version existante.
+
+Pour ajouter cette fonction à une copie déjà équipée du mode dossier, reprenez ensemble [release.yml](.github/workflows/release.yml), [release.py](scripts/release.py) et [ses tests](scripts/test_release.py). Le jeton utilisé par SCMixer garde ses droits actuels.
+
 ## Contrat et provenance
 
-Le workflow accepte uniquement `workflow_dispatch` sur la branche choisie. Il s’exécute avec la permission `contents: read`.
+Le workflow de compilation accepte uniquement `workflow_dispatch` sur la branche choisie. Il s’exécute avec la permission `contents: read`.
 
 | Entrée | Rôle |
 |---|---|
