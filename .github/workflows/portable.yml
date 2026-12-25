@@ -3,9 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       model_name:
-        description: Nom du dossier dans models/ ou all pour tous. Avec un JSON direct, nom du programme.
+        description: Nom du modèle dans models/ ou all pour tous. Pour un brouillon, vide si un seul modèle.
         type: string
         required: false
+      draft:
+        description: Créer un brouillon de release sur main (un seul dossier, publication manuelle)
+        type: boolean
+        default: false
       model:
         description: Export SCMixer prioritaire. Laisser vide pour un dossier, ou les deux champs vides pour les quatre platines.
         type: string
@@ -18,7 +22,7 @@ on:
         description: Identifiant de suivi SCMixer (laisser vide pour un essai manuel)
         type: string
         required: false
-run-name: SCMixer Builder · ${{ inputs.model_name || (inputs.model && 'SCMixer DJ') || '4 platines' }} · build ${{ github.run_number }} ${{ inputs.request }}
+run-name: SCMixer Builder · ${{ inputs.model_name || (inputs.draft && 'Brouillon') || (inputs.model && 'SCMixer DJ') || '4 platines' }} · build ${{ github.run_number }} ${{ inputs.request }}
 permissions:
   contents: read
 jobs:
@@ -146,3 +150,37 @@ jobs:
         run: |
           set "GITHUB_SHA=%SCMIXER_SHA%"
           "%PORTABLE_PYTHON%" sources/portable/version.py
+
+  preview:
+    needs: [selection, portable]
+    if: inputs.draft && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Simuler le brouillon hors de main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLDER: ${{ fromJSON(needs.selection.outputs.jobs)[0].folder }}
+        run: python3 -B scripts/release.py
+
+  draft:
+    needs: [selection, portable]
+    if: inputs.draft && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Créer le brouillon avec le ZIP vérifié et sa somme SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLDER: ${{ fromJSON(needs.selection.outputs.jobs)[0].folder }}
+        run: python3 -B scripts/release.py --draft

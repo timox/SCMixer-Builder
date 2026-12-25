@@ -1,6 +1,6 @@
-"""Promote a single verified portable.yml artifact, preserving the original ZIP."""
+"""Prepare an unpublished release from the current Windows job only."""
 import hashlib
-import html
+import models
 import json
 import os
 from pathlib import Path
@@ -8,7 +8,6 @@ import re
 import subprocess
 import sys
 import tempfile
-from urllib.parse import quote
 import zipfile
 
 
@@ -23,25 +22,6 @@ def gh(*args):
 
 def api(repo, path, *args):
     return json.loads(gh("api", f"repos/{repo}/{path}", *args))
-
-
-def validate(folder, version, run_id):
-    require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 -]{0,59}", folder)
-            and not folder.endswith(" ") and folder.lower() != "all", "Un seul dossier est attendu.")
-    require(re.fullmatch(r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}", version),
-            "Version attendue au format 1.0.0.")
-    require(re.fullmatch(r"[1-9][0-9]{0,19}", run_id), "Identifiant numérique attendu.")
-
-
-def check_run(run, repo, commit, confirmed):
-    require(run["repository"]["full_name"] == run["head_repository"]["full_name"] == repo
-            and run["path"] == ".github/workflows/portable.yml"
-            and run["event"] == "workflow_dispatch" and run["conclusion"] == "success"
-            and run["status"] == "completed", "Compilation Builder réussie requise.")
-    eligible = (run["head_branch"] == "main" and run["head_sha"] == commit
-                and os.environ["GITHUB_REF"] == "refs/heads/main")
-    require(not confirmed or eligible, "Recompilez le dossier sur la même révision de main.")
-    return eligible
 
 
 def inspect_archive(archive, artifact, run, repo, folder, export, source):
@@ -74,74 +54,65 @@ def inspect_archive(archive, artifact, run, repo, folder, export, source):
         return digest, names
 
 
-def publish(repo, tag, commit, title, notes, archive, checksum):
-    # Creating the ref first atomically rejects an existing tag, even after a concurrent dispatch.
-    api(repo, "git/refs", "-f", "ref=refs/tags/" + tag, "-f", "sha=" + commit)
-    url = gh("release", "create", tag, "--repo", repo, "--verify-tag", "--latest=false",
-             "--title", title, "--notes-file", str(notes), str(archive), str(checksum)).decode().strip()
-    release = api(repo, "releases/tags/" + tag)
-    assets = {a["name"]: a["digest"] for a in release["assets"]}
-    require(not release["draft"] and all(assets.get(f.name) == "sha256:" + hashlib.sha256(f.read_bytes()).hexdigest()
-                                         for f in (archive, checksum)), "Vérifiez les fichiers de la release.")
-    return url
+
+def draft(repo, tag, commit, title, notes, archive, checksum):
+    refs = api(repo, "git/matching-refs/tags/" + tag)
+    require(not any(r["ref"] == "refs/tags/" + tag for r in refs), "Tag déjà utilisé.")
+    existing = gh("api", "--paginate", f"repos/{repo}/releases?per_page=100", "--jq", ".[].tag_name")
+    require(tag not in existing.decode().splitlines(), "Brouillon ou release déjà présent.")
+    # GitHub keeps the tag unpublished until the maintainer publishes the draft.
+    gh("release", "create", tag, "--repo", repo, "--draft", "--target", commit,
+       "--title", title, "--notes-file", str(notes), str(archive), str(checksum))
+    releases = api(repo, "releases?per_page=100")
+    item, = [r for r in releases if r["tag_name"] == tag and r["draft"]]
+    assets = {a["name"]: a["digest"] for a in item["assets"]}
+    for file in (archive, checksum):
+        with file.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        require(assets.get(file.name) == "sha256:" + digest, "Vérifiez les fichiers du brouillon.")
+    return item["html_url"]
 
 
 def main(directory, write):
-    repo, commit, run_id, folder, version, confirmation = (
-        os.environ[k] for k in ("GITHUB_REPOSITORY", "GITHUB_SHA", "BUILD_ID", "FOLDER", "VERSION", "CONFIRMATION"))
-    validate(folder, version, run_id)
-    require(not write or confirmation, "Confirmation absente.")
-    run = api(repo, "actions/runs/" + run_id)
-    eligible = check_run(run, repo, commit, confirmation)
-    sha = run["head_sha"]
-    visibility = json.loads(gh("api", f"repos/{repo}"))["visibility"]
-    slug = re.sub(r"[ -]+", "-", folder)
-    tag = f"portable/{folder.replace(' ', '_')}/v{version}"
-    refs = api(repo, "git/matching-refs/tags/" + tag)
-    require(not any(r["ref"] == "refs/tags/" + tag for r in refs), "Tag déjà utilisé.")
-    raw = ("-H", "Accept: application/vnd.github.raw+json")
-    export = json.loads(gh("api", f"repos/{repo}/contents/models/{quote(folder)}/model.json?ref={sha}", *raw)
-                        .decode("utf-8-sig"))
-    workflow = gh("api", f"repos/{repo}/contents/.github/workflows/portable.yml?ref={sha}", *raw)
-    source, = re.findall(r"^ +SCMIXER_SHA: ([0-9a-f]{40})$", workflow.decode(), re.M)
+    repo, sha, run_id, attempt, folder = (os.environ[k] for k in (
+        "GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "FOLDER"))
+    require(not write or os.environ["GITHUB_REF"] == "refs/heads/main", "Brouillons réservés à main.")
+    export = json.loads(models.adapt(folder)["inputs"]["model"])
+    workflow = Path(".github/workflows/portable.yml").read_text()
+    source, = re.findall(r"^ +SCMIXER_SHA: ([0-9a-f]{40})$", workflow, re.M)
+    run = dict(id=run_id, head_sha=sha, run_attempt=int(attempt))
     data = api(repo, f"actions/runs/{run_id}/artifacts?per_page=2")
-    require(data["total_count"] == 1 and not data["artifacts"][0]["expired"],
-            "Choisissez une compilation individuelle dont le ZIP est disponible.")
+    require(data["total_count"] == 1 and not data["artifacts"][0]["expired"], "Un ZIP unique est attendu.")
     artifact = data["artifacts"][0]
-    archive = directory / f"SCMixer-{slug}-v{version}-Windows-x64.zip"
+    archive = directory / "portable.zip"
     with archive.open("wb") as out:
         subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{artifact['id']}/zip"], stdout=out, check=True)
     digest, names = inspect_archive(archive, artifact, run, repo, folder, export, source)
+    with zipfile.ZipFile(archive) as z:
+        version = json.loads(z.read("build.json"))["version"]
+    require(re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+-build[.][0-9]+", version), "Version du ZIP invalide.")
+    slug = re.sub(r"[ -]+", "-", folder)
+    tag = f"portable/{folder.replace(' ', '_')}/v{version}"
+    archive = archive.rename(directory / f"SCMixer-{slug}-v{version}-Windows-x64.zip")
     checksum = archive.with_suffix(".zip.sha256")
     checksum.write_text(f"{digest}  {archive.name}\n")
     title = f"{folder} · {version} · Windows x64"
     notes = directory / "notes.md"
-    link = f"https://github.com/{repo}/releases/download/{quote(tag, safe='')}/{archive.name}"
-    notes.write_text(f"## {title}\n\nTéléchargez [{archive.name}]({link}) et extrayez le ZIP complet. "
+    notes.write_text(f"## {title}\n\nTéléchargez `{archive.name}` et extrayez le ZIP complet. "
                      "Gardez les DLL et le dossier supercollider éventuel à côté de l’EXE.\n\n"
                      f"[Compilation](https://github.com/{repo}/actions/runs/{run_id}) · "
                      f"[Builder](https://github.com/{repo}/commit/{sha}) `{sha}` · "
                      f"[SCMixer](https://github.com/timox/SCMixer/commit/{source}) `{source}`\n\n"
                      f"SHA-256 `{digest}`\n")
-    expected = f"{repo} {visibility} {tag} {digest}"
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-        print(f"## {title}\n\n[Inspecter le ZIP de la compilation](https://github.com/{repo}/actions/runs/{run_id})"
-              f" · `{archive.name}`\n\nBuilder `{sha}` · SCMixer `{source}`\n\nSHA-256 `{digest}`\n", f"\nDépôt **{repo}** ({visibility}) · tag `{tag}` · {len(names)} fichiers\n",
-              file=summary)
-        if eligible:
-            print("Après inspection du ZIP et des droits de diffusion, recopiez dans **confirmation**\n\n"
-                  f"    {expected}\n", file=summary)
-        else:
-            print("Simulation uniquement. Cette compilation ne correspond pas à main.\n", file=summary)
-        print("<details><summary>Contenu du ZIP</summary>\n", file=summary)
-        for name in names:
-            print("    " + html.escape(ascii(name)), file=summary)
-        print("\n</details>", file=summary)
-        require(not confirmation or confirmation == expected, "Confirmation incorrecte. Relancez une simulation.")
+        print(notes.read_text(), f"\n{len(names)} fichiers · `{tag}`\n", file=summary)
         if write:
-            print("\n" + publish(repo, tag, sha, title, notes, archive, checksum), file=summary)
+            url = draft(repo, tag, sha, title, notes, archive, checksum)
+            print(f"[Ouvrir le brouillon]({url}) et vérifier le ZIP avant publication.", file=summary)
+        else:
+            print("Simulation hors de main. Aucun brouillon créé.", file=summary)
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        main(Path(tmp), sys.argv[1:] == ["--publish"])
+        main(Path(tmp), sys.argv[1:] == ["--draft"])
