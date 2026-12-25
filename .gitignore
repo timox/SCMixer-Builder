@@ -1,0 +1,8 @@
+# Réglages et secrets locaux
+github.json
+.env
+.env.*
+# Sorties de compilation
+*.exe
+*.dll
+*.zip
