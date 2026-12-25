@@ -77,3 +77,7 @@ Le workflow de compilation accepte uniquement `workflow_dispatch` sur la branche
 Le ZIP contient `model.json` (graphe et interface compilés), `build.json` (version, empreinte du modèle, commit de SCMixer et numéro d’exécution) et `provenance.json` (dépôts et commits de SCMixer et du workflow Builder, dossier sélectionné le cas échéant). Conservez l’export original pour recompiler le modèle.
 
 La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/791ff16b3949a1d2ced967b742a6d506b8e8aa3c). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez la référence, un dossier, le lot `all` et l’envoi direct avec et sans MIDI/OSC.
+
+## Mesurer les performances
+
+Dans **Actions → SCMixer Builder · Benchmark Windows**, lancez le test sur le ZIP publié de `warm4` ou indiquez un autre tag compatible. Le [protocole de mesure](scripts/bench/README.md) distingue le rendu SuperCollider avec et sans sondes et les durées par bloc des DLL natives. Les résultats sont disponibles dans le résumé et l’artefact **benchmark-windows**.
