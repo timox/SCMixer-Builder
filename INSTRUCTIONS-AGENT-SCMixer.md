@@ -9,8 +9,8 @@ Permettre à chaque utilisateur de créer son propre dépôt privé à partir de
 ## Conditions avant la bascule
 
 - Vérifier que GitHub indique `is_template: true` pour SCMixer-Builder. Le modèle public sert à créer des dépôts indépendants. Il ne devient pas automatiquement la destination des essais.
-- Vérifier que le dépôt cible contient un workflow fonctionnel `.github/workflows/portable.yml` sur sa branche par défaut et sur la branche sélectionnée. À la rédaction de cette note, Builder contient la documentation et le fichier .gitignore, sans workflow de compilation. Une copie créée maintenant ne recevra pas automatiquement les futurs workflows.
-- Vérifier que le workflow récupère une révision précise et compatible des sources SCMixer et produit un ZIP Windows x64 vérifié. Contrôler la provenance du code et l’identifiant du build dans `build.json`. Le commit du dépôt Builder peut différer de celui des sources SCMixer.
+- Vérifier que le dépôt cible contient un workflow fonctionnel `.github/workflows/portable.yml` sur sa branche par défaut et sur la branche sélectionnée. Le workflow est disponible dans Builder. Vérifier les copies privées plus anciennes, qui ne reçoivent pas automatiquement les mises à jour.
+- Vérifier que le workflow récupère une révision précise et compatible des sources SCMixer et produit un ZIP Windows x64 vérifié. Contrôler la provenance du code et l’identifiant du build dans `build.json`. Comparer les deux commits dans `provenance.json`. Le champ `commit` de `build.json` identifie les sources SCMixer.
 - Si une condition manque, garder le fonctionnement actuel et signaler le point bloquant. Ne pas modifier le dépôt Builder dans le cadre d’une intervention limitée à SCMixer.
 
 ## Parcours à conserver
