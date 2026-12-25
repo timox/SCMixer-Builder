@@ -17,8 +17,6 @@ Déposez un export SCMixer sous [models/](models/README.md), par exemple `models
 
 Le nom d’un dossier doit correspondre exactement. Un dossier inconnu ou une bibliothèque vide pour `all` provoque une erreur. Les échecs de compilation d’un modèle ne bloquent pas les autres modèles du lot. Les archives expirent selon la rétention Actions.
 
-Pour mettre à jour une ancienne copie du template, récupérez ensemble [le workflow](.github/workflows/portable.yml), [le script de sélection](scripts/models.py) et [le guide du dossier](models/README.md).
-
 ## Essayer les quatre platines
 
 1. Dans votre dépôt, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow**.
@@ -27,7 +25,7 @@ Pour mettre à jour une ancienne copie du template, récupérez ensemble [le wor
 
 La compilation est expérimentale. Le test automatique ne vérifie pas votre interface audio physique. Commencez à faible volume et comparez le rendu avec SCMixer.
 
-## Compiler une maquette avec MIDI ou OSC
+## MIDI, OSC et maquettes à onglets
 
 Si vous activez MIDI ou OSC, SuperCollider exécute le modèle. Extrayez tout le ZIP et gardez le dossier `supercollider/` à côté de l’EXE. Le ZIP passe alors d’environ 26 Mo à 155 Mo. Dans un dépôt privé, chaque ZIP conservé compte dans le quota de stockage GitHub Actions, y compris pour un lot.
 
@@ -65,4 +63,4 @@ Le workflow accepte uniquement `workflow_dispatch` sur la branche choisie. Il s�
 
 Le ZIP contient `model.json` (graphe et interface compilés), `build.json` (version, empreinte du modèle, commit de SCMixer et numéro d’exécution) et `provenance.json` (dépôts et commits de SCMixer et du workflow Builder, dossier sélectionné le cas échéant). Conservez l’export original pour recompiler le modèle.
 
-La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/a938a1897f33013fbf7cf41271c2ff669b907cd7). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez les deux modes d’envoi.
+La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/a938a1897f33013fbf7cf41271c2ff669b907cd7). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez la référence, un dossier, le lot `all` et l’envoi direct avec et sans MIDI/OSC.
