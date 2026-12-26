@@ -14,6 +14,10 @@ on:
         description: Envoyer un signal de test pour vérifier que le son passe et que le fader modifie le volume (facultatif)
         type: boolean
         default: false
+      adaptive:
+        description: Essai sans publication · Suspendre les spectres des onglets masqués et mesurer le gain (un dossier avec SuperCollider)
+        type: boolean
+        default: false
       model:
         description: Réservé à SCMixer. Laissez vide si vous lancez la compilation ici. SCMixer envoie le JSON du circuit et de la maquette.
         type: string
@@ -113,6 +117,12 @@ jobs:
           cache: true
       # build.py tourne avec l'interpréteur qui a reçu numpy pour FaustCollision : install-qt-action installe
       # son propre Python, qui remplace pythonLocation.
+      - name: Préparer les spectres à la demande dans la copie temporaire
+        if: inputs.adaptive
+        shell: cmd
+        run: |
+          copy experiments\qt-faust\portable\scengine\player.scd original.scd
+          "%PORTABLE_PYTHON%" -B builder/scripts/bench/adaptive.py
       - name: Construire puis tester la console
         id: build
         shell: cmd
@@ -135,14 +145,18 @@ jobs:
             sourceCommit = $env:SCMIXER_SHA
             run = $env:GITHUB_RUN_ID
           } | ConvertTo-Json | Set-Content Mix/provenance.json -Encoding utf8NoBOM
+      - name: Parcourir les onglets et mesurer les rendus
+        if: inputs.adaptive
+        shell: cmd
+        run: '"%PORTABLE_PYTHON%" -B builder/scripts/bench/tabs.py'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ${{ steps.build.outputs.base }}-Windows-x64
+          name: ${{ steps.build.outputs.base }}-Windows-x64${{ inputs.adaptive && '-essai' || '' }}
           path: Mix/
           if-no-files-found: error
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: ${{ steps.build.outputs.base }}-Windows-x64
+          name: ${{ steps.build.outputs.base }}-Windows-x64${{ inputs.adaptive && '-essai' || '' }}
           path: verified-zip
       - name: Vérifier la version Windows et tester les trois modes de lancement sans Qt dans le PATH
         working-directory: verified-zip

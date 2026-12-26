@@ -53,7 +53,7 @@ def scenario(text, root, mode):
     raise ValueError(mode)
 
 
-def verify_script(root):
+def verify_script(root, split=None):
     """Instrument copies of both definitions, tapping the arguments of SendReply."""
     source = (root/"sources/engine-sc/lane-spectrum.scd").read_text(encoding="utf-8")
     reference = render(source.split("~mxLaneSpectrumEnsure =")[0], "reference")
@@ -68,10 +68,18 @@ def verify_script(root):
 """
         return prefix.replace("OFFSET", str(offset)) + text.replace(
             "SendReply.kr(tick, '/mx/lane-spectrum'", "~capture.(tick, '/mx/lane-spectrum'")
+    if split:
+        candidate = split.replace("}).add;", '}).writeDefFile("SC_SYNTHDEF_PATH".getenv);')
+        nodes = """[0.0, ['/s_new', 'mxp_bands', 101, 1, 0, 'bus', 70, 'bandBus', 0]],
+    [0.0, ['/s_new', 'mxp_levels', 102, 1, 0, 'bus', 70, 'bandBus', 0]],
+    [0.6, ['/n_run', 101, 0]],
+    [1.2, ['/n_run', 101, 1]],"""
+    else:
+        nodes = "[0.0, ['/s_new', 'candidate', 101, 1, 0, 'bus', 70]],"
     return "(\n" + tap(reference, 0) + tap(candidate, 35) + r"""
 Score.write([
     [0.0, ['/s_new', 'reference', 100, 1, 0, 'bus', 70]],
-    [0.0, ['/s_new', 'candidate', 101, 1, 0, 'bus', 70]],
+    """ + nodes + r"""
     [2.0, ['/g_freeAll', 0]],
     [2.02, ['/c_set', 0, 0]]
 ], "BENCH_SCORE".getenv);
@@ -81,20 +89,39 @@ Score.write([
 """
 
 
-def compare(samples):
+def compare(samples, pause=False):
     import math
     frames = 0
+    frozen, resumed = set(), set()
     peaks = [0.] * 35
     for i in range(63, 2 * 48000, 64):
-        pos = i * 70
+        # K2A ramps from its initial value on the first block. The split
+        # control bus and the inline signal have different initializers.
+        # At sample 64 both paths expose the first completed control value.
+        pos = (64 if pause and i == 63 else i) * 70
         original = samples[pos:pos+35]
         candidate = samples[pos+35:pos+70]
-        if len(candidate) != 35 or not all(map(math.isfinite, original)) or original != candidate:
+        if len(candidate) != 35 or not all(map(math.isfinite, original + candidate)):
+            raise ValueError("Mesures absentes ou non finies")
+        if pause and i >= 48000 * .59:
+            # Allow for the adjacent control block at each score boundary.
+            if 48000 * .61 < i < 48000 * 1.19:
+                frozen.add(tuple(candidate[1:32]))
+            if i > 48000 * 1.21:
+                resumed.add(tuple(candidate[1:32]))
+            if candidate[0] != original[0] or candidate[32:] != original[32:]:
+                raise ValueError("Interruption des vumètres")
+        elif original != candidate:
             raise ValueError(f"Mesures différentes au bloc {i//64}")
         frames += original[0] > .5
         peaks = [max(x, abs(y)) for x, y in zip(peaks, original)]
     if frames != 30 or not all(peaks):
         raise ValueError(f"Mesures incomplètes ({frames} impulsions, minimum {min(peaks)})")
+    if pause:
+        if len(frozen) != 1 or len(resumed) < 500 or not all(max(row[j] for row in resumed) > 0 for j in range(31)):
+            raise ValueError(f"Pause ou reprise incorrecte ({len(frozen)}, {len(resumed)})")
+        return dict(blocks=1500, ticks=frames, levels_exact=True, bands_before_pause_exact=True,
+                    paused=True, resumed=True)
     return dict(blocks=1500, ticks=frames, fields=34, exact=True)
 
 
