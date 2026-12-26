@@ -1526,7 +1526,7 @@
                     },
                     {
                         "args": {
-                            "mixControlLag": 0,
+                            "mixControlLag": 2,
                             "mixVolume": 1
                         },
                         "bus": 0,
@@ -2736,7 +2736,7 @@
                     },
                     {
                         "args": {
-                            "mixControlLag": 0,
+                            "mixControlLag": 2,
                             "mixVolume": 1
                         },
                         "bus": 0,
@@ -2785,6 +2785,9 @@
         ]
     },
     "layout": {
+        "columnLabels": {
+            "0": "CR1604"
+        },
         "interface": {
             "blocks": {
                 "o0": {
@@ -2797,6 +2800,9 @@
                     "tab": 2
                 }
             },
+            "constants": [
+                "output.mix.mixControlLag"
+            ],
             "control": {
                 "engines": [
                     "midi",
@@ -2809,48 +2815,87 @@
                     "tab": 1
                 },
                 "mix": {
+                    "cells": {
+                        "mix.balance": 6,
+                        "mix.balanceLevel": 3,
+                        "mix.center": 2,
+                        "mix.controlLag": 0,
+                        "mix.levelComp": 8,
+                        "mix.panLevel": 7,
+                        "mix.splayLevel": 5,
+                        "mix.spread": 4,
+                        "mix.useSplay": 1
+                    },
+                    "columns": 2,
                     "knob": "machined",
-                    "scale": "medium"
+                    "labelSize": 11,
+                    "scale": "medium",
+                    "switch": "power",
+                    "tab": 3
                 },
                 "output.infraHpf": {
+                    "cells": {
+                        "output.infraHpf.infraHpfAdd": 9,
+                        "output.infraHpf.infraHpfControlLag": 8,
+                        "output.infraHpf.infraHpfEnabled": 0,
+                        "output.infraHpf.infraHpfHz": 4,
+                        "output.infraHpf.infraHpfMul": 5
+                    },
                     "knob": "machined",
                     "scale": "medium"
                 },
                 "output.sideHpf": {
+                    "cells": {
+                        "output.sideHpf.sideHpfAdd": 5,
+                        "output.sideHpf.sideHpfControlLag": 4,
+                        "output.sideHpf.sideHpfEnabled": 0,
+                        "output.sideHpf.sideHpfHz": 2,
+                        "output.sideHpf.sideHpfMul": 3
+                    },
+                    "columns": 2,
                     "knob": "machined"
                 },
                 "variant.b240a5be677f4428b273d0b2dfb3e0bc": {
+                    "cells": {
+                        "variant.b240a5be677f4428b273d0b2dfb3e0bc.mxVar0": 8,
+                        "variant.b240a5be677f4428b273d0b2dfb3e0bc.mxVar1": 9,
+                        "variant.b240a5be677f4428b273d0b2dfb3e0bc.mxVar2": 10,
+                        "variant.b240a5be677f4428b273d0b2dfb3e0bc.mxVar3": 6,
+                        "variant.b240a5be677f4428b273d0b2dfb3e0bc.mxVar4": 4,
+                        "variant.b240a5be677f4428b273d0b2dfb3e0bc.mxVar5": 1
+                    },
                     "knob": "machined",
                     "scale": "medium"
                 }
             },
-            "pages": {
-                "2": {
-                    "spans": {
-                        "s0": [
-                            1,
-                            2
-                        ]
-                    }
-                }
+            "probes": {
+                "o0": [
+                ],
+                "o1": [
+                ]
             },
             "shapes": {
                 "input.controlLag": "machined",
                 "input.gain": "machined",
+                "mix.levelComp": "machined",
                 "mix.volume": "hconsole",
                 "output.mix.mixControlLag": "machined",
-                "output.mix.mixVolume": "hconsole"
+                "output.mix.mixVolume": "hconsole",
+                "variant.b240a5be677f4428b273d0b2dfb3e0bc.active": "power"
             },
             "tabs": [
                 "Entrée",
-                "src-12",
+                "CR1604",
                 "Sortie"
-            ]
+            ],
+            "values": {
+                "output.mix.mixControlLag": 2
+            }
         }
     },
     "model": {
         "id": "preset-62",
-        "layoutRevision": "54027490d147e5ee299f81de900ddd08d38a826004253a81d3aa77ba34d8fb2f",
+        "layoutRevision": "1a31785cdeb000348466a74ff1bc1d8b1b2ba38a72089ad24eb60d3dec38b886",
         "revision": "c4cd1b13148150d4c82a5950f565bda0265f6bba6fb07961a299cd7cc2b30642"
     },
     "modelName": "Fileplayer",
