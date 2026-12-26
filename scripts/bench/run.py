@@ -48,13 +48,13 @@ def signal(channels):
             f.writeframesraw(data.tobytes())
 
 
-def score_script(player):
+def score_script(player, definitions=3):
     # Capture the actual player's graph creation messages. Leave the packaged player untouched.
     begin, end = "build = {", "// ---- Sources fichier"
     if begin not in player or end not in player or player.index(begin) >= player.index(end):
         raise ValueError("Version de player.scd incompatible")
     text = player[:player.index(end)]
-    if text.count("server.sync;") != 2 or text.count("}).add;") != 3:
+    if text.count("server.sync;") != 2 or text.count("}).add;") != definitions:
         raise ValueError("Construction du graphe SuperCollider inconnue")
     text = text.replace("server.sync;", "").replace("}).add;", '}).writeDefFile("SC_SYNTHDEF_PATH".getenv);')
     # scsynth preloads all definitions from SC_SYNTHDEF_PATH before time zero.
@@ -77,15 +77,16 @@ server.newAllocators;
 """
 
 
-def prepare(inputs, outputs, mode):
+def prepare(inputs, outputs, mode, script_text=None):
     sc = ROOT/"supercollider"
     plan = sc/"portable"
     defs = WORK/mode/"defs"
     shutil.copytree(plan/"defs", defs, dirs_exist_ok=True)
     script = WORK/mode/"score.scd"
-    text = score_script((plan/"player.scd").read_text(encoding="utf-8"))
-    text = probes.scenario(text, ROOT, mode)
-    script.write_text(text, encoding="utf-8")
+    if script_text is None:
+        text = score_script((plan/"player.scd").read_text(encoding="utf-8"))
+        script_text = probes.scenario(text, ROOT, mode)
+    script.write_text(script_text, encoding="utf-8")
     config = WORK/"sclang.yaml"
     classes = (sc/"SCClassLibrary").as_posix().replace("'", "''")
     config.write_text(f"includePaths:\n    - '{classes}'\nexcludePaths: []\nexcludeDefaultPaths: true\n")
@@ -101,7 +102,6 @@ def prepare(inputs, outputs, mode):
 
 
 def supercollider(report, inputs, outputs):
-    sc = ROOT/"supercollider"
     modes = ["full", "off"]
     if report["build"]["commit"] == probes.SOURCE:
         modes.extend(["lanes", "outputs", "no_true_peak", "levels", "display"])
@@ -109,6 +109,17 @@ def supercollider(report, inputs, outputs):
     if "display" in modes:
         report["meter_test"] = verify_meters(inputs)
         print("Meter test", report["meter_test"], flush=True)
+    results = measure(report, configs, inputs, outputs)
+    report["scsynth"] = results.pop("full")
+    report["without_meters"] = results.pop("off")
+    if results:
+        report["probes"] = results
+        probes.export_trial(ROOT, WORK/"display", OUT, report)
+
+
+def measure(report, configs, inputs, outputs):
+    sc = ROOT/"supercollider"
+    modes = list(configs)
     results = {mode: dict(seconds=[], hashes=[], score_sha256=sha(score))
                for mode, (score, _) in configs.items()}
     for trial in range(TRIALS+1):
@@ -138,11 +149,7 @@ def supercollider(report, inputs, outputs):
         result.update(output_hash=result["hashes"][-1], median_percent=statistics.median(times)*100/SECONDS,
                       worst_percent=max(times)*100/SECONDS)
     report["same_audio"] = len({h for case in results.values() for h in case["hashes"]}) == 1
-    report["scsynth"] = results.pop("full")
-    report["without_meters"] = results.pop("off")
-    if results:
-        report["probes"] = results
-        probes.export_trial(ROOT, WORK/"display", OUT, report)
+    return results
 
 
 def verify_meters(inputs):
