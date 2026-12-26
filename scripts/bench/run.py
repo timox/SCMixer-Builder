@@ -12,6 +12,8 @@ import time
 import wave
 from array import array
 
+import probes
+
 HERE = Path(__file__).resolve().parent
 ROOT = Path("portable").resolve()
 OUT = Path("results").resolve()
@@ -75,20 +77,19 @@ server.newAllocators;
 """
 
 
-def supercollider(inputs, outputs, meters=True):
+def prepare(inputs, outputs, mode):
     sc = ROOT/"supercollider"
     plan = sc/"portable"
-    defs = WORK/"defs"
+    defs = WORK/mode/"defs"
     shutil.copytree(plan/"defs", defs, dirs_exist_ok=True)
-    script = WORK/"score.scd"
+    script = WORK/mode/"score.scd"
     text = score_script((plan/"player.scd").read_text(encoding="utf-8"))
-    if not meters:
-        text = text[:text.index("  var measure =")] + "  var measure = { nil };\n" + text[text.index("  (1..16)"):]
+    text = probes.scenario(text, ROOT, mode)
     script.write_text(text, encoding="utf-8")
     config = WORK/"sclang.yaml"
     classes = (sc/"SCClassLibrary").as_posix().replace("'", "''")
     config.write_text(f"includePaths:\n    - '{classes}'\nexcludePaths: []\nexcludeDefaultPaths: true\n")
-    score = WORK/"score.osc"
+    score = WORK/mode/"score.osc"
     env = dict(os.environ, SCMIXER_PLAN=plan.as_posix(), SC_SYNTHDEF_PATH=defs.as_posix(),
                SCMIXER_INPUTS=",".join(map(str, range(1, inputs+1))),
                SCMIXER_OUTPUTS=",".join(map(str, range(1, outputs+1))),
@@ -96,26 +97,71 @@ def supercollider(inputs, outputs, meters=True):
     log = command([sc/"sclang.exe", "-D", "-l", config, script], sc, env)
     if "BENCH_OK" not in log:
         raise RuntimeError(log[-2000:])
-    times = []
+    return score, env
+
+
+def supercollider(report, inputs, outputs):
+    sc = ROOT/"supercollider"
+    modes = ["full", "off"]
+    if report["build"]["commit"] == probes.SOURCE:
+        modes.extend(["lanes", "outputs", "no_true_peak", "levels", "display"])
+    configs = {mode: prepare(inputs, outputs, mode) for mode in modes}
+    if "display" in modes:
+        report["meter_test"] = verify_meters(inputs)
+        print("Meter test", report["meter_test"], flush=True)
+    results = {mode: dict(seconds=[], hashes=[], score_sha256=sha(score))
+               for mode, (score, _) in configs.items()}
     for trial in range(TRIALS+1):
-        start = time.perf_counter()
-        log = command([sc/"scsynth.exe", "-i", str(inputs), "-o", str(outputs), "-z", str(BLOCK),
-                       "-Z", "256", "-U", sc/"plugins", "-w", "512", "-m", "262144", "-n", "4096",
-                       "-N", score, "input.wav", "out.raw", str(RATE), "RAW", "float"], WORK, env)
-        elapsed = time.perf_counter()-start
-        if trial:
-            times.append(elapsed)
-        print("scsynth", trial, elapsed, flush=True)
-        if trial == 0:
-            (OUT/("scsynth.log" if meters else "no-meters.log")).write_text(log)
-        samples = array("f")
-        with (WORK/"out.raw").open("rb") as f:
-            samples.fromfile(f, SECONDS*RATE*outputs)
-        output_hash = hashlib.sha256(samples).hexdigest()
-        if not all(map(math.isfinite, samples)) or max(map(abs, samples)) < 1e-7:
-            raise ValueError("Rendu SuperCollider muet ou non fini")
-    return dict(output_hash=output_hash, seconds=times, median_percent=statistics.median(times)*100/SECONDS,
-                worst_percent=max(times)*100/SECONDS, score_sha256=sha(score))
+        # Alternate order to distribute fluctuations of the runner across scenarios.
+        for mode in (modes if trial % 2 else reversed(modes)):
+            score, env = configs[mode]
+            raw = WORK/"out.raw"
+            raw.unlink(missing_ok=True)
+            start = time.perf_counter()
+            log = command([sc/"scsynth.exe", "-i", str(inputs), "-o", str(outputs), "-z", str(BLOCK),
+                           "-Z", "256", "-U", sc/"plugins", "-w", "512", "-m", "262144", "-n", "4096",
+                           "-N", score, "input.wav", "out.raw", str(RATE), "RAW", "float"], WORK, env)
+            elapsed = time.perf_counter()-start
+            if trial:
+                results[mode]["seconds"].append(elapsed)
+            else:
+                (OUT/(mode+".log")).write_text(log)
+            print("scsynth", mode, trial, elapsed, flush=True)
+            samples = array("f")
+            with raw.open("rb") as f:
+                samples.fromfile(f, SECONDS*RATE*outputs)
+            results[mode]["hashes"].append(hashlib.sha256(samples).hexdigest())
+            if not all(map(math.isfinite, samples)) or max(map(abs, samples)) < 1e-7:
+                raise ValueError("Rendu SuperCollider muet ou non fini")
+    for result in results.values():
+        times = result["seconds"]
+        result.update(output_hash=result["hashes"][-1], median_percent=statistics.median(times)*100/SECONDS,
+                      worst_percent=max(times)*100/SECONDS)
+    report["same_audio"] = len({h for case in results.values() for h in case["hashes"]}) == 1
+    report["scsynth"] = results.pop("full")
+    report["without_meters"] = results.pop("off")
+    if results:
+        report["probes"] = results
+        probes.export_trial(ROOT, WORK/"display", OUT, report)
+
+
+def verify_meters(inputs):
+    sc = ROOT/"supercollider"
+    script = WORK/"verify.scd"
+    script.write_text(probes.verify_script(ROOT), encoding="utf-8")
+    score = WORK/"verify.osc"
+    (WORK/"defs").mkdir()
+    env = dict(os.environ, SC_SYNTHDEF_PATH=(WORK/"defs").as_posix(), BENCH_SCORE=score.as_posix())
+    log = command([sc/"sclang.exe", "-D", "-l", WORK/"sclang.yaml", script], sc, env)
+    if "BENCH_OK" not in log:
+        raise RuntimeError(log[-2000:])
+    command([sc/"scsynth.exe", "-i", str(inputs), "-o", "70", "-z", "64", "-Z", "256",
+             "-U", sc/"plugins", "-w", "512", "-m", "262144", "-N", score, "input.wav",
+             "verify.raw", "48000", "RAW", "float"], WORK, env)
+    samples = array("f")
+    with (WORK/"verify.raw").open("rb") as f:
+        samples.fromfile(f, 2*48000*70)
+    return probes.compare(samples)
 
 
 def native(report):
@@ -159,6 +205,19 @@ def summary(report):
                   f"Temps médian / durée audio **{sc['median_percent']:.2f} %** · pire essai {sc['worst_percent']:.2f} %",
                   f"Sans les sondes de niveau et de spectre (diagnostic) · {report['without_meters']['median_percent']:.2f} %",
                   "Inclut démarrage de scsynth et entrées/sorties disque. Ce ratio ne mesure ni les pics par bloc ni la charge CPU globale."]
+    if "probes" in report:
+        names = {"lanes": "Fins de couloirs seules", "outputs": "Sorties seules",
+                 "no_true_peak": "Toutes, sans crête inter-échantillons",
+                 "levels": "Niveaux seuls, sans spectres ni sonie ni crête inter-échantillons",
+                 "display": "Toutes, sans crête inter-échantillons ni sonie"}
+        lines += ["### Sondes SuperCollider · diagnostic hors ligne",
+                  "| Variante | Médiane (s) | Gain sur le rendu complet |\n|---|---:|---:|\n" + "\n".join(
+                      f"| {names[key]} | {statistics.median(value['seconds']):.3f} | "
+                      f"{100*(1-value['median_percent']/sc['median_percent']):.1f} % |"
+                      for key, value in report["probes"].items()),
+                  "Les 31 bandes, la crête et les deux niveaux stéréo ont été comparés sur 1 500 blocs.",
+                  "Empreintes audio identiques sur tous les essais." if report["same_audio"]
+                  else "Attention, empreintes audio différentes. Inspecter les rendus avant toute conclusion."]
     lines += ["### DLL natives · traitement par bloc",
               "Les dépassements indiquent un retard potentiel, sans mesure de décrochage ASIO.",
               "| DLL | Médiane (µs) | P99 (µs) | Max (µs) | Blocs hors budget / total |\n"
@@ -186,8 +245,7 @@ def main():
                   inputs=inputs, outputs=outputs, rate=RATE, block=BLOCK, duration=SECONDS, trials=TRIALS,
                   controls=model["layout"].get("interface", {}).get("control", {}).get("engines", []))
     if report["controls"]:
-        report["scsynth"] = supercollider(inputs, outputs)
-        report["without_meters"] = supercollider(inputs, outputs, False)
+        supercollider(report, inputs, outputs)
     (OUT/"report.json").write_text(json.dumps(report, indent=2))
     native(report)
     text = summary(report)

@@ -18,3 +18,21 @@ Ce protocole vise les portables avec entrées et sorties audio, compatibles avec
 ## Rejouer localement sous Windows x64
 
 Depuis un clone propre de Builder, utilisez Python 3.12 et MinGW-w64 avec `g++` dans le PATH. Déposez le ZIP de confiance sous `portable.zip` et extrayez-le dans `portable` à la racine du clone. Vérifiez que `portable/build.json` existe, puis lancez `python scripts/bench/run.py`. Utilisez un répertoire neuf à chaque mesure pour éviter de réutiliser les fichiers de travail. Les résultats se trouvent dans `results/`. Le benchmark exécute des binaires et des scripts du ZIP. Utilisez uniquement des releases de confiance.
+
+## Identifier le coût des sondes de warm4
+
+Pour les applications SuperCollider de la révision `791ff16` avec la sonde de référence, le benchmark ajoute cinq variantes au rendu normal et au rendu sans sondes. Elles s’exécutent sur des copies de travail, à signal et réglages constants.
+
+| Variante | Mesures conservées |
+|---|---|
+| `lanes` | Fins de couloirs, soit mixxx, Master et Cue dans warm4 |
+| `outputs` | Sorties Master et Cue uniquement dans warm4 |
+| `no_true_peak` | Toutes les sondes, sans estimation de crête inter-échantillons |
+| `levels` | Toutes les sondes, sans filtres de spectre, sonie ni crête inter-échantillons |
+| `display` | Toutes les sondes et leurs spectres, sans sonie ni crête inter-échantillons |
+
+Chaque gain est calculé par rapport au rendu complet. Pour isoler les filtres de spectre, comparez `levels` à `display`. Chaque répétition parcourt toutes les variantes en alternant l’ordre de passage. Un écart faible peut venir de la machine virtuelle.
+
+Dans cette révision, le spectre et les vumètres de la console utilisent les 31 bandes, la crête d’échantillon et les niveaux gauche et droit. Le test compare ces 34 valeurs et la cadence de mise à jour des deux définitions instrumentées sur 1 500 blocs stéréo. Il vérifie aussi les empreintes des dix premières secondes de chaque rendu. Les valeurs de sonie et de crête inter-échantillons sont volontairement indisponibles dans `display`. Le message de sonie est supprimé. Ne transposez pas cette modification à une autre interface qui exploiterait ces données.
+
+Si ces contrôles passent, le dossier **essai** de l’artefact contient la définition `display`, sa source et une notice pour l’essayer dans une deuxième extraction du même ZIP. Seule la définition de sonde de cette copie change. Le logiciel peut partager ses réglages locaux avec l’original. Ne lancez qu’une version à la fois. Le benchmark ne modifie ni la compilation Windows ni les releases.
