@@ -31,7 +31,7 @@ Pour les applications SuperCollider de la révision `791ff16` avec la sonde de r
 | `levels` | Toutes les sondes, sans filtres de spectre, sonie ni crête inter-échantillons |
 | `display` | Toutes les sondes et leurs spectres, sans sonie ni crête inter-échantillons |
 
-Chaque gain est calculé par rapport au rendu complet. Pour isoler les filtres de spectre, comparez `levels` à `display`. Les variantes s’exécutent successivement. Un écart faible peut venir de la machine virtuelle.
+Chaque gain est calculé par rapport au rendu complet. Pour isoler les filtres de spectre, comparez `levels` à `display`. Chaque répétition parcourt toutes les variantes en alternant l’ordre de passage. Un écart faible peut venir de la machine virtuelle.
 
 Dans cette révision, le spectre et les vumètres de la console utilisent les 31 bandes, la crête d’échantillon et les niveaux gauche et droit. Le test compare ces 34 valeurs et la cadence de mise à jour des deux définitions instrumentées sur 1 500 blocs stéréo. Il vérifie aussi les empreintes des dix premières secondes de chaque rendu. Les valeurs de sonie et de crête inter-échantillons sont volontairement indisponibles dans `display`. Le message de sonie est supprimé. Ne transposez pas cette modification à une autre interface qui exploiterait ces données.
 

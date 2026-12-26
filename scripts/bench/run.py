@@ -77,19 +77,19 @@ server.newAllocators;
 """
 
 
-def supercollider(inputs, outputs, mode="full"):
+def prepare(inputs, outputs, mode):
     sc = ROOT/"supercollider"
     plan = sc/"portable"
-    defs = WORK/"defs"
+    defs = WORK/mode/"defs"
     shutil.copytree(plan/"defs", defs, dirs_exist_ok=True)
-    script = WORK/"score.scd"
+    script = WORK/mode/"score.scd"
     text = score_script((plan/"player.scd").read_text(encoding="utf-8"))
     text = probes.scenario(text, ROOT, mode)
     script.write_text(text, encoding="utf-8")
     config = WORK/"sclang.yaml"
     classes = (sc/"SCClassLibrary").as_posix().replace("'", "''")
     config.write_text(f"includePaths:\n    - '{classes}'\nexcludePaths: []\nexcludeDefaultPaths: true\n")
-    score = WORK/"score.osc"
+    score = WORK/mode/"score.osc"
     env = dict(os.environ, SCMIXER_PLAN=plan.as_posix(), SC_SYNTHDEF_PATH=defs.as_posix(),
                SCMIXER_INPUTS=",".join(map(str, range(1, inputs+1))),
                SCMIXER_OUTPUTS=",".join(map(str, range(1, outputs+1))),
@@ -97,27 +97,52 @@ def supercollider(inputs, outputs, mode="full"):
     log = command([sc/"sclang.exe", "-D", "-l", config, script], sc, env)
     if "BENCH_OK" not in log:
         raise RuntimeError(log[-2000:])
-    times = []
-    hashes = []
+    return score, env
+
+
+def supercollider(report, inputs, outputs):
+    sc = ROOT/"supercollider"
+    modes = ["full", "off"]
+    if report["build"]["commit"] == probes.SOURCE:
+        modes.extend(["lanes", "outputs", "no_true_peak", "levels", "display"])
+    configs = {mode: prepare(inputs, outputs, mode) for mode in modes}
+    if "display" in modes:
+        report["meter_test"] = verify_meters(inputs)
+        print("Meter test", report["meter_test"], flush=True)
+    results = {mode: dict(seconds=[], hashes=[], score_sha256=sha(score))
+               for mode, (score, _) in configs.items()}
     for trial in range(TRIALS+1):
-        start = time.perf_counter()
-        log = command([sc/"scsynth.exe", "-i", str(inputs), "-o", str(outputs), "-z", str(BLOCK),
-                       "-Z", "256", "-U", sc/"plugins", "-w", "512", "-m", "262144", "-n", "4096",
-                       "-N", score, "input.wav", "out.raw", str(RATE), "RAW", "float"], WORK, env)
-        elapsed = time.perf_counter()-start
-        if trial:
-            times.append(elapsed)
-        print("scsynth", mode, trial, elapsed, flush=True)
-        if trial == 0:
-            (OUT/(mode+".log")).write_text(log)
-        samples = array("f")
-        with (WORK/"out.raw").open("rb") as f:
-            samples.fromfile(f, SECONDS*RATE*outputs)
-        hashes.append(hashlib.sha256(samples).hexdigest())
-        if not all(map(math.isfinite, samples)) or max(map(abs, samples)) < 1e-7:
-            raise ValueError("Rendu SuperCollider muet ou non fini")
-    return dict(output_hash=hashes[-1], hashes=hashes, seconds=times, median_percent=statistics.median(times)*100/SECONDS,
-                worst_percent=max(times)*100/SECONDS, score_sha256=sha(score))
+        # Alternate order to distribute fluctuations of the runner across scenarios.
+        for mode in (modes if trial % 2 else reversed(modes)):
+            score, env = configs[mode]
+            raw = WORK/"out.raw"
+            raw.unlink(missing_ok=True)
+            start = time.perf_counter()
+            log = command([sc/"scsynth.exe", "-i", str(inputs), "-o", str(outputs), "-z", str(BLOCK),
+                           "-Z", "256", "-U", sc/"plugins", "-w", "512", "-m", "262144", "-n", "4096",
+                           "-N", score, "input.wav", "out.raw", str(RATE), "RAW", "float"], WORK, env)
+            elapsed = time.perf_counter()-start
+            if trial:
+                results[mode]["seconds"].append(elapsed)
+            else:
+                (OUT/(mode+".log")).write_text(log)
+            print("scsynth", mode, trial, elapsed, flush=True)
+            samples = array("f")
+            with raw.open("rb") as f:
+                samples.fromfile(f, SECONDS*RATE*outputs)
+            results[mode]["hashes"].append(hashlib.sha256(samples).hexdigest())
+            if not all(map(math.isfinite, samples)) or max(map(abs, samples)) < 1e-7:
+                raise ValueError("Rendu SuperCollider muet ou non fini")
+    for result in results.values():
+        times = result["seconds"]
+        result.update(output_hash=result["hashes"][-1], median_percent=statistics.median(times)*100/SECONDS,
+                      worst_percent=max(times)*100/SECONDS)
+    report["same_audio"] = len({h for case in results.values() for h in case["hashes"]}) == 1
+    report["scsynth"] = results.pop("full")
+    report["without_meters"] = results.pop("off")
+    if results:
+        report["probes"] = results
+        probes.export_trial(ROOT, WORK/"display", OUT, report)
 
 
 def verify_meters(inputs):
@@ -125,6 +150,7 @@ def verify_meters(inputs):
     script = WORK/"verify.scd"
     script.write_text(probes.verify_script(ROOT), encoding="utf-8")
     score = WORK/"verify.osc"
+    (WORK/"defs").mkdir()
     env = dict(os.environ, SC_SYNTHDEF_PATH=(WORK/"defs").as_posix(), BENCH_SCORE=score.as_posix())
     log = command([sc/"sclang.exe", "-D", "-l", WORK/"sclang.yaml", script], sc, env)
     if "BENCH_OK" not in log:
@@ -219,18 +245,7 @@ def main():
                   inputs=inputs, outputs=outputs, rate=RATE, block=BLOCK, duration=SECONDS, trials=TRIALS,
                   controls=model["layout"].get("interface", {}).get("control", {}).get("engines", []))
     if report["controls"]:
-        report["scsynth"] = supercollider(inputs, outputs)
-        report["without_meters"] = supercollider(inputs, outputs, "off")
-        if build["commit"] == probes.SOURCE:
-            report["meter_test"] = verify_meters(inputs)
-            print("Meter test", report["meter_test"], flush=True)
-            report["probes"] = {}
-            for mode in ("lanes", "outputs", "no_true_peak", "levels", "display"):
-                report["probes"][mode] = supercollider(inputs, outputs, mode)
-                (OUT/"report.json").write_text(json.dumps(report, indent=2))
-            scenarios = [report["scsynth"], report["without_meters"], *report["probes"].values()]
-            report["same_audio"] = len({h for case in scenarios for h in case["hashes"]}) == 1
-            probes.export_trial(ROOT, WORK, OUT, report)
+        supercollider(report, inputs, outputs)
     (OUT/"report.json").write_text(json.dumps(report, indent=2))
     native(report)
     text = summary(report)
