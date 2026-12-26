@@ -152,10 +152,10 @@ def measure(report, configs, inputs, outputs):
     return results
 
 
-def verify_meters(inputs):
+def verify_meters(inputs, split=None):
     sc = ROOT/"supercollider"
     script = WORK/"verify.scd"
-    script.write_text(probes.verify_script(ROOT), encoding="utf-8")
+    script.write_text(probes.verify_script(ROOT, split), encoding="utf-8")
     score = WORK/"verify.osc"
     (WORK/"defs").mkdir()
     env = dict(os.environ, SC_SYNTHDEF_PATH=(WORK/"defs").as_posix(), BENCH_SCORE=score.as_posix())
@@ -168,7 +168,7 @@ def verify_meters(inputs):
     samples = array("f")
     with (WORK/"verify.raw").open("rb") as f:
         samples.fromfile(f, 2*48000*70)
-    return probes.compare(samples)
+    return probes.compare(samples, pause=bool(split))
 
 
 def native(report):

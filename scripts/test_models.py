@@ -34,6 +34,14 @@ class SelectionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 select({"draft": True, **extra}, self.root)
 
+    def test_experiment_isolated(self):
+        self.store("warm4")
+        trial = {"adaptive": "true", "model_name": "warm4"}
+        self.assertEqual(select(trial, self.root), [{"mode": "folder", "folder": "warm4"}])
+        for extra in ({"model": "json"}, {"model_name": "all"}, {"model_name": ""}, {"draft": "true"}):
+            with self.assertRaises(ValueError):
+                select({**trial, **extra}, self.root)
+
     def test_editor_wins(self):
         self.store('Mix4')
         for name in ('Mix4', 'all', ''):

@@ -51,8 +51,13 @@ def main():
     bench.signal(inputs)
     report = dict(build=build, tabs=tabs, rate=bench.RATE, block=bench.BLOCK, trials=bench.TRIALS,
                   duration=bench.SECONDS, input_sha256=bench.sha(bench.WORK/"input.pcm"),
-                  builder=os.environ["GITHUB_SHA"])
+                  builder=os.environ["GITHUB_SHA"], inputs=inputs, outputs=outputs,
+                  cpu=bench.command(["powershell", "-NoProfile", "-Command",
+                                     "(Get-CimInstance Win32_Processor)[0].Name"], bench.WORK).strip())
     configs = {key: bench.prepare(inputs, outputs, key, script) for key, script in scripts.items()}
+    split = player[player.index("  {\n    var width = 2, rate"):player.index('  PathName(folder +/+ "defs")')]
+    report["meter_test"] = bench.verify_meters(inputs, split)
+    print(report["meter_test"], flush=True)
     results = report["results"] = bench.measure(report, configs, inputs, outputs)
     if not report["same_audio"]:
         raise ValueError("Sorties audio différentes")

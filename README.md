@@ -71,6 +71,7 @@ Le workflow de compilation accepte uniquement `workflow_dispatch` sur la branche
 | `model` | Export SCMixer validé avec les références du modèle et de la maquette, en JSON ou au format compressé `scmixer.gz64:`. Laissez vide pour lire un dossier ou utiliser le modèle de référence. |
 | `model_name` | Dossier, `all`, ou nom facultatif du programme si le JSON est fourni. |
 | `draft` | Prépare un brouillon pour un modèle enregistré. Désactivé par défaut. |
+| `adaptive` | Essai des spectres à la demande sur un dossier SuperCollider, sans publication. |
 | `verify_audio` | Active le test audio optionnel. |
 | `request` | Identifiant de suivi affiché dans Actions. Laissez-le vide pour un essai manuel. |
 
@@ -81,3 +82,5 @@ La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://git
 ## Mesurer les performances
 
 Dans **Actions → SCMixer Builder · Benchmark Windows**, lancez le test sur le ZIP publié de `warm4` ou indiquez un autre tag compatible. Le [protocole de mesure](scripts/bench/README.md) distingue le rendu SuperCollider avec et sans sondes et les durées par bloc des DLL natives. Les résultats sont disponibles dans le résumé et l’artefact **benchmark-windows**.
+
+Pour essayer la suspension des spectres, ouvrez **Actions → SCMixer Builder · Windows x64**, indiquez `warm4`, cochez **Essai sans publication** et laissez le brouillon décoché. Le ZIP `-essai` contient la console expérimentale et son rapport dans `benchmark/`. Extrayez-le dans un dossier distinct. Le détail des mesures figure dans le [protocole](scripts/bench/README.md#spectres-des-onglets).
