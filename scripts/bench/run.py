@@ -12,6 +12,8 @@ import time
 import wave
 from array import array
 
+import probes
+
 HERE = Path(__file__).resolve().parent
 ROOT = Path("portable").resolve()
 OUT = Path("results").resolve()
@@ -75,15 +77,14 @@ server.newAllocators;
 """
 
 
-def supercollider(inputs, outputs, meters=True):
+def supercollider(inputs, outputs, mode="full"):
     sc = ROOT/"supercollider"
     plan = sc/"portable"
     defs = WORK/"defs"
     shutil.copytree(plan/"defs", defs, dirs_exist_ok=True)
     script = WORK/"score.scd"
     text = score_script((plan/"player.scd").read_text(encoding="utf-8"))
-    if not meters:
-        text = text[:text.index("  var measure =")] + "  var measure = { nil };\n" + text[text.index("  (1..16)"):]
+    text = probes.scenario(text, ROOT, mode)
     script.write_text(text, encoding="utf-8")
     config = WORK/"sclang.yaml"
     classes = (sc/"SCClassLibrary").as_posix().replace("'", "''")
@@ -97,6 +98,7 @@ def supercollider(inputs, outputs, meters=True):
     if "BENCH_OK" not in log:
         raise RuntimeError(log[-2000:])
     times = []
+    hashes = []
     for trial in range(TRIALS+1):
         start = time.perf_counter()
         log = command([sc/"scsynth.exe", "-i", str(inputs), "-o", str(outputs), "-z", str(BLOCK),
@@ -105,16 +107,16 @@ def supercollider(inputs, outputs, meters=True):
         elapsed = time.perf_counter()-start
         if trial:
             times.append(elapsed)
-        print("scsynth", trial, elapsed, flush=True)
+        print("scsynth", mode, trial, elapsed, flush=True)
         if trial == 0:
-            (OUT/("scsynth.log" if meters else "no-meters.log")).write_text(log)
+            (OUT/(mode+".log")).write_text(log)
         samples = array("f")
         with (WORK/"out.raw").open("rb") as f:
             samples.fromfile(f, SECONDS*RATE*outputs)
-        output_hash = hashlib.sha256(samples).hexdigest()
+        hashes.append(hashlib.sha256(samples).hexdigest())
         if not all(map(math.isfinite, samples)) or max(map(abs, samples)) < 1e-7:
             raise ValueError("Rendu SuperCollider muet ou non fini")
-    return dict(output_hash=output_hash, seconds=times, median_percent=statistics.median(times)*100/SECONDS,
+    return dict(output_hash=hashes[-1], hashes=hashes, seconds=times, median_percent=statistics.median(times)*100/SECONDS,
                 worst_percent=max(times)*100/SECONDS, score_sha256=sha(score))
 
 
@@ -187,7 +189,12 @@ def main():
                   controls=model["layout"].get("interface", {}).get("control", {}).get("engines", []))
     if report["controls"]:
         report["scsynth"] = supercollider(inputs, outputs)
-        report["without_meters"] = supercollider(inputs, outputs, False)
+        report["without_meters"] = supercollider(inputs, outputs, "off")
+        if build["commit"] == probes.SOURCE:
+            report["probes"] = {}
+            for mode in ("lanes", "outputs", "no_true_peak", "display"):
+                report["probes"][mode] = supercollider(inputs, outputs, mode)
+                (OUT/"report.json").write_text(json.dumps(report, indent=2))
     (OUT/"report.json").write_text(json.dumps(report, indent=2))
     native(report)
     text = summary(report)
