@@ -1,5 +1,4 @@
-"""Generate offline-only variants for the stereo probes in SCMixer 791ff16."""
-from pathlib import Path
+"""Generate diagnostic variants for the stereo probes in SCMixer 791ff16."""
 import hashlib
 
 # The Windows surface reads only bands[31], peak, left and right.
@@ -19,6 +18,10 @@ def definitions(root, mode):
     simple = original[:start] + "    var truePeak = -1;\n"
     if mode == "no_true_peak":
         variant = simple + original[middle:]
+    elif mode == "levels":
+        # Diagnostic only. Preserve the OSC frame width while disabling spectral filters.
+        variant = (simple + "    var power = -1;\n    var values = 0.0.dup(31);\n"
+                   + original[original.index("    SendReply.kr(tick"):])
     elif mode == "display":
         variant = simple + "    var power = -1;\n" + original[end:]
     else:
@@ -35,7 +38,7 @@ def render(source, name):
 def scenario(text, root, mode):
     if mode == "full":
         return text
-    if mode in ("display", "no_true_peak"):
+    if mode in ("display", "no_true_peak", "levels"):
         return text.replace("server.newAllocators;", definitions(root, mode) + "server.newAllocators;")
     if mode == "off":
         return text[:text.index("  var measure =")] + "  var measure = { nil };\n" + text[text.index("  (1..16)"):]
@@ -93,3 +96,29 @@ def compare(samples):
     if frames != 30 or not all(peaks):
         raise ValueError(f"Mesures incomplètes ({frames} impulsions, minimum {min(peaks)})")
     return dict(blocks=1500, ticks=frames, fields=34, exact=True)
+
+
+def export_trial(root, work, out, report):
+    """Provide the tested analyzer for a separate, local copy only."""
+    filename = "mx_laneSpectrum_2.scsyndef"
+    original = root/"supercollider/portable/defs"/filename
+    variant = work/"defs"/filename
+    if not report["same_audio"] or not report["meter_test"]["exact"]:
+        return
+    if variant.read_bytes() == original.read_bytes():
+        raise ValueError("Sonde expérimentale absente")
+    trial = out/"essai"
+    trial.mkdir()
+    (trial/filename).write_bytes(variant.read_bytes())
+    (trial/"source.scd").write_text(definitions(root, "display"), encoding="utf-8")
+    (trial/"NOTICE.txt").write_text(
+        f"Essai local uniquement · {report['build']['modelName']} {report['build']['version']}\n"
+        f"ZIP de référence SHA-256 {report['zip_sha256']}\n"
+        f"Sonde originale SHA-256 {hashlib.sha256(original.read_bytes()).hexdigest()}\n"
+        "Dans une seconde extraction du ZIP de référence, application fermée, remplacez seulement\n"
+        f"supercollider/portable/defs/{filename} par le fichier fourni ici.\n"
+        "Lancez les deux versions à tour de rôle avec les mêmes réglages MIDI/OSC et ASIO.\n"
+        "La variante supprime le calcul de la crête inter-échantillons et de la sonie.\n"
+        "Pour revenir en arrière, utilisez l’extraction originale. Ne redistribuez pas cette copie comme release officielle.\n"
+        "Source adaptée de SCMixer, engine/sc/lane-spectrum.scd. Voir la licence GPL-3.txt du ZIP.\n",
+        encoding="utf-8")

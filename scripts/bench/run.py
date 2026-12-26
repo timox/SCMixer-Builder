@@ -182,6 +182,7 @@ def summary(report):
     if "probes" in report:
         names = {"lanes": "Fins de couloirs seules", "outputs": "Sorties seules",
                  "no_true_peak": "Toutes, sans crête inter-échantillons",
+                 "levels": "Niveaux seuls, sans spectres ni sonie ni crête inter-échantillons",
                  "display": "Toutes, sans crête inter-échantillons ni sonie"}
         lines += ["### Sondes SuperCollider · diagnostic hors ligne",
                   "| Variante | Médiane (s) | Gain sur le rendu complet |\n|---|---:|---:|\n" + "\n".join(
@@ -224,11 +225,12 @@ def main():
             report["meter_test"] = verify_meters(inputs)
             print("Meter test", report["meter_test"], flush=True)
             report["probes"] = {}
-            for mode in ("lanes", "outputs", "no_true_peak", "display"):
+            for mode in ("lanes", "outputs", "no_true_peak", "levels", "display"):
                 report["probes"][mode] = supercollider(inputs, outputs, mode)
                 (OUT/"report.json").write_text(json.dumps(report, indent=2))
             scenarios = [report["scsynth"], report["without_meters"], *report["probes"].values()]
             report["same_audio"] = len({h for case in scenarios for h in case["hashes"]}) == 1
+            probes.export_trial(ROOT, WORK, OUT, report)
     (OUT/"report.json").write_text(json.dumps(report, indent=2))
     native(report)
     text = summary(report)
