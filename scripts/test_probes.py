@@ -27,6 +27,8 @@ class StereoProbeTests(unittest.TestCase):
             if 450 <= block < 900:
                 active[1:32] = [450.] * 31
             buffer[pos:pos+70] = array("f", values + active)
+        buffer[64*70:65*70] = buffer[63*70:64*70]
+        buffer[63*70+36] = 0.
         self.assertTrue(probes.compare(buffer, pause=True)["resumed"])
         buffer[(64*600+63)*70+69] = 0.
         with self.assertRaisesRegex(ValueError, "vumètres"):

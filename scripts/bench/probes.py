@@ -95,7 +95,10 @@ def compare(samples, pause=False):
     frozen, resumed = set(), set()
     peaks = [0.] * 35
     for i in range(63, 2 * 48000, 64):
-        pos = i * 70
+        # K2A ramps from its initial value on the first block. The split
+        # control bus and the inline signal have different initializers.
+        # At sample 64 both paths expose the first completed control value.
+        pos = (64 if pause and i == 63 else i) * 70
         original = samples[pos:pos+35]
         candidate = samples[pos+35:pos+70]
         if len(candidate) != 35 or not all(map(math.isfinite, original + candidate)):
