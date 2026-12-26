@@ -120,6 +120,24 @@ def supercollider(inputs, outputs, mode="full"):
                 worst_percent=max(times)*100/SECONDS, score_sha256=sha(score))
 
 
+def verify_meters(inputs):
+    sc = ROOT/"supercollider"
+    script = WORK/"verify.scd"
+    script.write_text(probes.verify_script(ROOT), encoding="utf-8")
+    score = WORK/"verify.osc"
+    env = dict(os.environ, SC_SYNTHDEF_PATH=(WORK/"defs").as_posix(), BENCH_SCORE=score.as_posix())
+    log = command([sc/"sclang.exe", "-D", "-l", WORK/"sclang.yaml", script], sc, env)
+    if "BENCH_OK" not in log:
+        raise RuntimeError(log[-2000:])
+    command([sc/"scsynth.exe", "-i", str(inputs), "-o", "70", "-z", "64", "-Z", "256",
+             "-U", sc/"plugins", "-w", "512", "-m", "262144", "-N", score, "input.wav",
+             "verify.raw", "48000", "RAW", "float"], WORK, env)
+    samples = array("f")
+    with (WORK/"verify.raw").open("rb") as f:
+        samples.fromfile(f, 2*48000*70)
+    return probes.compare(samples)
+
+
 def native(report):
     src = ROOT/"sources"
     cmd = ["g++", "-std=c++17", "-O3", "-DNOMINMAX", "-D_USE_MATH_DEFINES",
@@ -161,6 +179,18 @@ def summary(report):
                   f"Temps médian / durée audio **{sc['median_percent']:.2f} %** · pire essai {sc['worst_percent']:.2f} %",
                   f"Sans les sondes de niveau et de spectre (diagnostic) · {report['without_meters']['median_percent']:.2f} %",
                   "Inclut démarrage de scsynth et entrées/sorties disque. Ce ratio ne mesure ni les pics par bloc ni la charge CPU globale."]
+    if "probes" in report:
+        names = {"lanes": "Fins de couloirs seules", "outputs": "Sorties seules",
+                 "no_true_peak": "Toutes, sans crête inter-échantillons",
+                 "display": "Toutes, sans crête inter-échantillons ni sonie"}
+        lines += ["### Sondes SuperCollider · diagnostic hors ligne",
+                  "| Variante | Médiane (s) | Gain sur le rendu complet |\n|---|---:|---:|\n" + "\n".join(
+                      f"| {names[key]} | {statistics.median(value['seconds']):.3f} | "
+                      f"{100*(1-value['median_percent']/sc['median_percent']):.1f} % |"
+                      for key, value in report["probes"].items()),
+                  "Les 31 bandes, la crête et les deux niveaux stéréo ont été comparés sur 1 500 blocs.",
+                  "Empreintes audio identiques sur tous les essais." if report["same_audio"]
+                  else "Attention, empreintes audio différentes. Inspecter les rendus avant toute conclusion."]
     lines += ["### DLL natives · traitement par bloc",
               "Les dépassements indiquent un retard potentiel, sans mesure de décrochage ASIO.",
               "| DLL | Médiane (µs) | P99 (µs) | Max (µs) | Blocs hors budget / total |\n"
@@ -191,10 +221,14 @@ def main():
         report["scsynth"] = supercollider(inputs, outputs)
         report["without_meters"] = supercollider(inputs, outputs, "off")
         if build["commit"] == probes.SOURCE:
+            report["meter_test"] = verify_meters(inputs)
+            print("Meter test", report["meter_test"], flush=True)
             report["probes"] = {}
             for mode in ("lanes", "outputs", "no_true_peak", "display"):
                 report["probes"][mode] = supercollider(inputs, outputs, mode)
                 (OUT/"report.json").write_text(json.dumps(report, indent=2))
+            scenarios = [report["scsynth"], report["without_meters"], *report["probes"].values()]
+            report["same_audio"] = len({h for case in scenarios for h in case["hashes"]}) == 1
     (OUT/"report.json").write_text(json.dumps(report, indent=2))
     native(report)
     text = summary(report)

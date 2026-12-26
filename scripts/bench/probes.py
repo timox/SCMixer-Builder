@@ -48,3 +48,48 @@ def scenario(text, root, mode):
         end = text.index(";", start)
         return text[:start] + r"    if(lane[\kind] == \output) { " + text[start:end] + " }" + text[end:]
     raise ValueError(mode)
+
+
+def verify_script(root):
+    """Instrument copies of both definitions, tapping the arguments of SendReply."""
+    source = (root/"sources/engine-sc/lane-spectrum.scd").read_text(encoding="utf-8")
+    reference = render(source.split("~mxLaneSpectrumEnsure =")[0], "reference")
+    candidate = definitions(root, "display").replace("'mx_laneSpectrum_2'", "'candidate'")
+    # 35 outputs for each probe: tick, 31 bands, peak and both channel levels.
+    def tap(text, offset):
+        prefix = r"""
+~capture = { |tick, path, values|
+    if(values.size != 40) { "ERROR: frame length".postln; 1.exit };
+    ReplaceOut.ar(OFFSET, K2A.ar([tick] ++ values.copyRange(0,31) ++ values.copyRange(38,39)));
+};
+"""
+        return prefix.replace("OFFSET", str(offset)) + text.replace(
+            "SendReply.kr(tick, '/mx/lane-spectrum'", "~capture.(tick, '/mx/lane-spectrum'")
+    return "(\n" + tap(reference, 0) + tap(candidate, 35) + r"""
+Score.write([
+    [0.0, ['/s_new', 'reference', 100, 1, 0, 'bus', 70]],
+    [0.0, ['/s_new', 'candidate', 101, 1, 0, 'bus', 70]],
+    [2.0, ['/g_freeAll', 0]],
+    [2.02, ['/c_set', 0, 0]]
+], "BENCH_SCORE".getenv);
+"BENCH_OK".postln;
+0.exit;
+)
+"""
+
+
+def compare(samples):
+    import math
+    frames = 0
+    peaks = [0.] * 35
+    for i in range(63, 2 * 48000, 64):
+        pos = i * 70
+        original = samples[pos:pos+35]
+        candidate = samples[pos+35:pos+70]
+        if len(candidate) != 35 or not all(map(math.isfinite, original)) or original != candidate:
+            raise ValueError(f"Mesures différentes au bloc {i//64}")
+        frames += original[0] > .5
+        peaks = [max(x, abs(y)) for x, y in zip(peaks, original)]
+    if frames != 30 or not all(peaks):
+        raise ValueError(f"Mesures incomplètes ({frames} impulsions, minimum {min(peaks)})")
+    return dict(blocks=1500, ticks=frames, fields=34, exact=True)
