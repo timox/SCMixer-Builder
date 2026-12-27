@@ -1,0 +1,390 @@
+{
+  "modelSourceSha256": "1246b00bb5880284043dbfe340c7d9f627d0c257c9779d54594d642d3493cce6",
+  "targets": {
+    "windows-x64-fma": {
+      "candidate": "mcd8",
+      "faustOptions": [
+        "-scal",
+        "-mcd",
+        "8"
+      ],
+      "faustInvocations": [
+        {
+          "argv": [
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\bin\\faust.exe",
+            "-I",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\share\\faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d0",
+            "d0.dsp",
+            "-o",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd8\\d0.hpp"
+          ],
+          "source": "d0.dsp",
+          "sourceSha256": "afb61c367589accfb245879c1da9f2b1fd89a6352c7b32d1ca223c1e891de2b3",
+          "cwd": "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\translation\\build\\faust"
+        },
+        {
+          "argv": [
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\bin\\faust.exe",
+            "-I",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\share\\faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d1",
+            "d1.dsp",
+            "-o",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd8\\d1.hpp"
+          ],
+          "source": "d1.dsp",
+          "sourceSha256": "57f9bf1874bdbb354672902e09ca180c5d6672d706cedd200cb4bc0b78586557",
+          "cwd": "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\translation\\build\\faust"
+        },
+        {
+          "argv": [
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\bin\\faust.exe",
+            "-I",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\share\\faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d2Controls",
+            "-sts",
+            "d2Controls.dsp",
+            "-o",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\translation\\build\\faust\\d2Controls.hpp"
+          ],
+          "source": "d2Controls.dsp",
+          "sourceSha256": "7ac9c3d199eb196e0a761f352abe604958d6288cc7bf8b1656d4a4f0eefde072",
+          "cwd": "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\translation\\build\\faust"
+        },
+        {
+          "argv": [
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\bin\\faust.exe",
+            "-I",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\share\\faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d2",
+            "-sts",
+            "d2_native.dsp",
+            "-o",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd8\\d2.hpp"
+          ],
+          "source": "d2_native.dsp",
+          "sourceSha256": "226aafc10115fa359f52cf40a707bd22499b8906bfd1d3b558250566f431702e",
+          "cwd": "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\translation\\build\\faust"
+        },
+        {
+          "argv": [
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\bin\\faust.exe",
+            "-I",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\share\\faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d3",
+            "d3.dsp",
+            "-o",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd8\\d3.hpp"
+          ],
+          "source": "d3.dsp",
+          "sourceSha256": "f6abfb6bc211b919f38333985aec5988aea8583c22ec428023da8e05510cc629",
+          "cwd": "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\translation\\build\\faust"
+        },
+        {
+          "argv": [
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\bin\\faust.exe",
+            "-I",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\win-bench\\Faust-2.95.5-win64.exe.dir\\share\\faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d4",
+            "-sts",
+            "d4_native.dsp",
+            "-o",
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd8\\d4.hpp"
+          ],
+          "source": "d4_native.dsp",
+          "sourceSha256": "dac50ed658145dc5d96763bef878db998efa77cddcc0605ca0c9f8848db44f21",
+          "cwd": "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\translation\\build\\faust"
+        }
+      ],
+      "cxxFlags": [
+        "-std=c++17",
+        "-O3",
+        "-ffp-contract=off",
+        "-mfma"
+      ],
+      "toolchain": {
+        "faustVersion": "FAUST Version 2.95.5\nSource commit: ba7873735\nEmbedded backends: \n   DSP to AssemblyScript\n   DSP to C\n   DSP to C++\n   DSP to Cmajor\n   DSP to Codebox\n   DSP to CSharp\n   DSP to DLang\n   DSP to FIR\n   DSP to Interpreter\n   DSP to Java\n   DSP to NNX\n   DSP to Linen\n   DSP to Julia\n   DSP to JSFX\n   DSP to LLVM IR\n   DSP to old C++\n   DSP to Rust\n   DSP to SDF3\n   DSP to WebAssembly (wast/wasm)\nBuild with LLVM version 23.1.3\nCopyright (C) 2002-2026, GRAME - Centre National de Creation Musicale. All rights reserved.",
+        "cxxVersion": "g++ (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "faustCollisionCommit": "df1fc95e8ffc453b85e6a56276a56f494c8bd22e"
+      },
+      "sourceCommit": "6ae514f43a0fa3aa2bb87957b0d9da175d097203",
+      "benchmarkSources": {
+        "bench_faust.py": "997c3d4d5f86d24cadf5b5ab77f141fe969740b1f1a3227f2a7698bece42d910",
+        "Headless.cpp": "08632d798ec0403a8276b6d65854e8ea0a9d295439e56b6b8e3965a5d3b49b06",
+        "portable_defs.py": "206ad2ad20496adb793b1c00949b2e251c3ade1330dab23350d9beebbb2d69f5",
+        "bench.py": "84e50711180ae2ac7f9794592f051188bbb6f25bddf70cffd1c2155733c6016a"
+      },
+      "modelSha256": "d994f93a1920540ff53da721d2c590a22e38108e4d65bd8668afe90ae4f7468c",
+      "measuredModelSourceSha256": "50ac775ca5eaf7b557a522dd6a8b3e1634c16530842442a84c150a2e4e7cf619",
+      "manifestSha256": "604e12e1993fbaf6854e149d1955c311c6a93890d39c513f2f507be3a2a26bbb",
+      "generated": {
+        "GraphData.h": "2652c053f4b7070cd904055b4e75dbf48895df702836cbe39a197b006a240499",
+        "Dsps.h": "81cc9b73c44835ffeed0752e8c8c00a215e5a27f721e32078f82af7608060c3d",
+        "d0.hpp": "35cae3c61101eaaea94e9eb407b3c30fa547122160e79230b099a980a125c0c0",
+        "d1.hpp": "d5d165c34f5621e01abdd93510accc05808638b0799befe7b72476a817952c1c",
+        "d2.hpp": "c9abe3883c0099d4a515ee43a6f611d3d9963e7a94c9ca03117471a1d666c145",
+        "d3.hpp": "21b7fd49c613c8ef5186ff7af7880e3f7bca8e776f11a0b8f348129f16605bfd",
+        "d4.hpp": "78b6482beef42a416819e07b7595a8836d769083db2a97a1a08a5178ac70281a"
+      },
+      "measurement": {
+        "candidate": "mcd8",
+        "blocks": 27000,
+        "meanNs": 102046.66296296296,
+        "p50Ns": 101500,
+        "p99Ns": 110000,
+        "p999Ns": 153600,
+        "maxNs": 790600,
+        "overBudget": 0
+      },
+      "run": "https://github.com/timox/SCMixer-Builder/actions/runs/52132341661"
+    },
+    "linux-x64": {
+      "candidate": "mcd8",
+      "faustOptions": [
+        "-scal",
+        "-mcd",
+        "8"
+      ],
+      "cpu": "fma",
+      "cxxFlags": [
+        "-std=c++17",
+        "-O3",
+        "-ffp-contract=off",
+        "-mfma"
+      ],
+      "toolchain": {
+        "faustVersion": "FAUST Version 2.79.3\nEmbedded backends: \n   DSP to C\n   DSP to C++\n   DSP to Cmajor\n   DSP to Codebox\n   DSP to CSharp\n   DSP to DLang\n   DSP to FIR\n   DSP to Interpreter\n   DSP to Java\n   DSP to JAX\n   DSP to Julia\n   DSP to JSFX\n   DSP to LLVM IR\n   DSP to old C++\n   DSP to Rust\n   DSP to SDF3\n   DSP to VHDL\n   DSP to WebAssembly (wast/wasm)\nBuild with LLVM version 19.1.7\nCopyright (C) 2002-2025, GRAME - Centre National de Creation Musicale. All rights reserved.",
+        "cxxVersion": "g++ (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+        "faustCollisionCommit": "df1fc95e8ffc453b85e6a56276a56f494c8bd22e"
+      },
+      "sourceCommit": "7208a2fd19f99dea9778000e212cf03da2c73327",
+      "modelSha256": "0f4d73600b881f4606430eb36636e06df5f3123946652a936bbcd25f543cc16d",
+      "measuredModelSourceSha256": "1246b00bb5880284043dbfe340c7d9f627d0c257c9779d54594d642d3493cce6",
+      "manifestSha256": "ec796b3dccbc8bfbb3202f0f3c37795b4b6bba93c5ffee72e04e57741e4c8233",
+      "generated": {
+        "GraphData.h": "933bb94b94f35202c07ddd23fc7087da07c9630f6cc6dcfceb475b00bb4ded96",
+        "Dsps.h": "29a977b518175849757e01c238e314e163debe116eb4b99d653427a58b5c12b1",
+        "d0.hpp": "5c69e983c9d819d02b8cb17835eeee1b98fed079fdaac2db1f0b94da33c80229",
+        "d1.hpp": "0eda36c2bddfeecc88dfd0cad85100fb56d83af3dcc3026cfc14ac7d8bf1920c",
+        "d2.hpp": "6e91dc84d6083de7b689d38477498e9ab4fdd131833700a336191e1f908ed38f",
+        "d3.hpp": "0c287307086a3f93e05d93a6524a21a282a1de13d79603a2ace77b49959a3bd6",
+        "d4.hpp": "a8ea6615ad17eb62f456441f4d6c48656a7ea7144b7cab8bd3e2132458deaa66"
+      },
+      "binarySha256": "2cf0b8d6e1d889508c0b59d12046344544bacc084bc51e62b0fc55d2cb65cc39",
+      "measurement": {
+        "cpu": "fma",
+        "identical": true,
+        "blocks": 27000,
+        "meanNs": 223487.0967037037,
+        "p50Ns": 147031,
+        "p99Ns": 1208182,
+        "p999Ns": 3562479,
+        "maxNs": 25697227,
+        "overBudget": 237
+      },
+      "selectionBasis": "CPU comparés avec les mêmes options Faust; pas une recherche conjointe",
+      "evidence": "SCMixer-faust-comparaison-CPU-20261227.zip",
+      "faustInvocations": [
+        {
+          "argv": [
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/bin/faust",
+            "-I",
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/share/faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d0",
+            "d0.dsp",
+            "-o",
+            "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/mcd8/d0.hpp"
+          ],
+          "source": "d0.dsp",
+          "sourceSha256": "e660221f5b25c25e12d6f24e4b1338c9b13d158dd0dc1d40669440feb3b6b48c",
+          "cwd": "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/translation/build/faust"
+        },
+        {
+          "argv": [
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/bin/faust",
+            "-I",
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/share/faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d1",
+            "d1.dsp",
+            "-o",
+            "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/mcd8/d1.hpp"
+          ],
+          "source": "d1.dsp",
+          "sourceSha256": "d89cd3c28c4c147bb07112bead59664eb7355c8902a2638cf60d4d3b36a270fa",
+          "cwd": "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/translation/build/faust"
+        },
+        {
+          "argv": [
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/bin/faust",
+            "-I",
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/share/faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d2Controls",
+            "-sts",
+            "d2Controls.dsp",
+            "-o",
+            "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/translation/build/faust/d2Controls.hpp"
+          ],
+          "source": "d2Controls.dsp",
+          "sourceSha256": "7eb24c959fce08db41ab23fa25e7b9c7128e6d8ea720643026d9fa4d27047286",
+          "cwd": "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/translation/build/faust"
+        },
+        {
+          "argv": [
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/bin/faust",
+            "-I",
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/share/faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d2",
+            "-sts",
+            "d2_native.dsp",
+            "-o",
+            "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/mcd8/d2.hpp"
+          ],
+          "source": "d2_native.dsp",
+          "sourceSha256": "4c6cdd89a1ace56b591ee8b523afe3fd16fb6eaae5a0be99e0ddf9bb36fd75b1",
+          "cwd": "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/translation/build/faust"
+        },
+        {
+          "argv": [
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/bin/faust",
+            "-I",
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/share/faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d3",
+            "d3.dsp",
+            "-o",
+            "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/mcd8/d3.hpp"
+          ],
+          "source": "d3.dsp",
+          "sourceSha256": "648f2b939a3709893a4a8b44a45274fa7e0ba77b31b8406e0b308ea5c35a9cf5",
+          "cwd": "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/translation/build/faust"
+        },
+        {
+          "argv": [
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/bin/faust",
+            "-I",
+            "/workspace/scratch/7feaddc875f1/deps/root/usr/share/faust",
+            "-lang",
+            "cpp",
+            "-single",
+            "-scal",
+            "-mcd",
+            "8",
+            "-cn",
+            "d4",
+            "-sts",
+            "d4_native.dsp",
+            "-o",
+            "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/mcd8/d4.hpp"
+          ],
+          "source": "d4_native.dsp",
+          "sourceSha256": "96cddd7c5982c3d14d761a670498875ab45492e17e7abb3820d24b2d070e915f",
+          "cwd": "/workspace/scratch/7feaddc875f1/bench-all-results/warm4/translation/build/faust"
+        }
+      ],
+      "benchmarkSources": {
+        "Bricks.h": "27d35cf87ff7e0bc005dacc8787a8cf6b9310d9840c51f717f96c2f680020204",
+        "Journal.h": "b9003cc3dd3db756087063ec64f2799dc72aca00240ae6d994b9a6f76724d51e",
+        "MixerSurface.h": "58be171baac00b9dda695a1df9494a528c1757369489816bf5947c1eee6d0bdc",
+        "PortableWindow.h": "225c509f3bfecc75a532e0430f79e8e9938f1abf88037e0864bf6219ff422195",
+        "ScDesk.h": "082fd47fc787739710570f64fe9cff12811fd07096dda26f673bfc5b54c1090a",
+        "DevicePanel.h": "632031bf8d5376c9994c49e838c4c868ffc6c08c0458bb85b4c8c5033ea2338d",
+        "NativeBiquad.h": "82beceebf340f7b511e6f61bb24780e13bc037d42b24ee7f4542ad4574aea30f",
+        "MixArithmetic.h": "de8277577323e88275ab57bb47241a0f6e15bbb02538b9252f63546166a0c6ea",
+        "Routing.h": "f0bbe6e4834549995a8ade8d6acc66d6cbc8ab52e164c91d0788ec221a4d2cd9",
+        "Audio.h": "4204b087560776e58af682617cce4d059d1d22349a57d70a116e147b3a71cc90",
+        "FilePlayer.h": "7712b140a6cb8f8eddcbb1bf50e1968ee6ab7f7500d8d2de279499601a9864ab",
+        "TestPublish.h": "d3091d8e502e45ee3eedff671df580647c9354b580ea23826b1eabc9f17a05a9",
+        "StereoEq.h": "ca260ac0fe99b1d0f67300079de90aed8416dfcad68eb0592b0a2bdc01c1c3c0",
+        "MidiDevice.h": "86a38819da975a94a414915bc9824921afdc36b02a2c701236508f23cc102cd6",
+        "OriginalGraph.h": "248c12300c4401aa83f07d62531e049e9aa6105b11e89885cb30472816aca9a0",
+        "ControlPanel.h": "c6cb731bba01410b0f76b6032559d6ee5d662ca05a2fb6c4af48b94d6dfdeaa0",
+        "Timox.h": "7c28eb97af89adce0648e76ede255ce4ce544fbbaaddf56c32c05c67893a1308",
+        "ControlMap.h": "aeb4f596574bec99936bcf54c1f0e94cdf1ab8421dc7faf76fb20f9d32a0a443",
+        "Driver.h": "c493d144152d0571af6f80013061e533b5c28f582e4e1144d2bfb0ccc161bcf2",
+        "ScEngine.h": "fa958b21a5ace968749b6e22a99971afafcc2af4022aa6ee0b6809e77e01e059",
+        "GraphValues.h": "18ce434e25953f5ff09fd66f6e7037e3c2ec828378e6da9fd7fb22a64b02a8d0",
+        "Graph.h": "ee1d1083f299154b59da3cef72d51bd582a84187f1bddbc6074e9b2729a48843",
+        "Eq.h": "e790da8d045ae8abd920eea03a7a1bbed09bdcd48535382ce86a733f4e2af847",
+        "GraphTypes.h": "07bb0916c93ce3236f20914cd262c618714b3bee84fec8943eac1106674d4d6b",
+        "Headless.cpp": "da9455b7d0e38898356ca6f4cda008fc1746913f02bb996a68684b3a350f8be8"
+      }
+    }
+  }
+}

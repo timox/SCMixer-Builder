@@ -1,5 +1,8 @@
 name: SCMixer Builder · Windows x64
 on:
+  push:
+    branches: [main]
+    paths: ['models/*/model.json']
   workflow_dispatch:
     inputs:
       model_name:
@@ -26,6 +29,11 @@ on:
         description: Comparer les options Faust des modèles enregistrés (dossier ou all, recherche sans publication)
         type: boolean
         default: false
+      benchmark_cpu:
+        description: Profil CPU du banc des options Faust
+        type: choice
+        options: [fma, x64, avx2]
+        default: fma
       model:
         description: Réservé à SCMixer. Laissez vide si vous lancez la compilation ici. SCMixer envoie le JSON du circuit et de la maquette.
         type: string
@@ -34,7 +42,7 @@ on:
         description: Réservé à SCMixer. Laissez vide si vous lancez la compilation ici. Ce code permet de retrouver la compilation dans GitHub Actions.
         type: string
         required: false
-run-name: SCMixer Builder · ${{ inputs.model_name || (inputs.draft && 'Brouillon') || (inputs.model && 'SCMixer DJ') || '4 platines' }} · build ${{ github.run_number }} ${{ inputs.request }}
+run-name: SCMixer Builder · ${{ github.event_name == 'push' && 'Banc Faust · modèles modifiés' || inputs.model_name || (inputs.draft && 'Brouillon') || (inputs.model && 'SCMixer DJ') || '4 platines' }} · build ${{ github.run_number }} ${{ inputs.request }}
 permissions:
   contents: read
 jobs:
@@ -42,14 +50,18 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       jobs: ${{ steps.models.outputs.jobs }}
+      benchmark_faust_options: ${{ steps.models.outputs.benchmark_faust_options }}
+      benchmark_cpu: ${{ steps.models.outputs.benchmark_cpu }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: models
         run: python3 -B scripts/models.py select
   portable:
     needs: selection
+    if: needs.selection.outputs.jobs != '[]'
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -62,6 +74,7 @@ jobs:
       PYTHONUTF8: '1'
       MODEL_FOLDER: ${{ matrix.folder || '' }}
       SCMIXER_SHA: 791ff16b3949a1d2ced967b742a6d506b8e8aa3c
+      BENCHMARK_CPU: ${{ needs.selection.outputs.benchmark_cpu }}
       BENCHMARK_AUDIO: ${{ inputs.benchmark_audio }}
       VERIFY_AUDIO: ${{ inputs.verify_audio }}
     steps:
@@ -71,6 +84,10 @@ jobs:
         if: inputs.benchmark_audio
         shell: pwsh
         run: '"SCMIXER_SHA=875413f3e0a0f22132c13ae30827d15cf8192557" | Add-Content $env:GITHUB_ENV -Encoding utf8'
+      - name: Sélectionner la révision du banc des options Faust
+        if: needs.selection.outputs.benchmark_faust_options == 'true'
+        shell: pwsh
+        run: '"SCMIXER_SHA=6ae514f43a0fa3aa2bb87957b0d9da175d097203" | Add-Content $env:GITHUB_ENV -Encoding utf8'
       - name: Charger les sources SCMixer
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -103,7 +120,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Lire le fichier model.json
-        if: ${{ matrix.mode == 'folder' && !inputs.benchmark_faust_options }}
+        if: ${{ matrix.mode == 'folder' && needs.selection.outputs.benchmark_faust_options != 'true' }}
         shell: cmd
         run: python -B builder/scripts/models.py adapt "%RUNNER_TEMP%\model-event.json"
       # Le moteur écrit le script sclang des SynthDefs du graphe (engine/tools/portable-sc.mjs).
@@ -113,17 +130,13 @@ jobs:
           cache: npm
           cache-dependency-path: engine/package-lock.json
       - name: Qualifier le contrat du générateur de standalone
-        if: ${{ !inputs.benchmark_faust_options }}
+        if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' && !inputs.benchmark_audio }}
         working-directory: experiments/qt-faust/portable
         run: python -B test_profile.py
       - name: SuperCollider, Faust et moteur
         shell: cmd
         run: |
-          cd experiments/qt-faust/portable || exit /b 1
-          if not "%BENCHMARK_AUDIO%"=="true" (
-            python -B test_profile.py || exit /b 1
-          )
-          cd ../../../engine || exit /b 1
+          cd engine || exit /b 1
           call npm ci --no-audit --no-fund || exit /b 1
           cd .. || exit /b 1
           python -m pip install numpy==2.2.6 || exit /b 1
@@ -145,7 +158,7 @@ jobs:
           copy experiments\qt-faust\portable\scengine\player.scd original.scd
           "%PORTABLE_PYTHON%" -B builder/scripts/bench/adaptive.py
       - name: Construire puis tester la console
-        if: ${{ !inputs.benchmark_faust_options }}
+        if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' }}
         id: build
         shell: cmd
         run: |
@@ -171,7 +184,7 @@ jobs:
           $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
           $lines | Write-Output
       - name: Conserver la provenance des deux dépôts
-        if: ${{ !inputs.benchmark_faust_options }}
+        if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' }}
         shell: pwsh
         run: |
           $build = Get-Content -Raw Mix/build.json | ConvertFrom-Json
@@ -189,18 +202,18 @@ jobs:
         shell: cmd
         run: '"%PORTABLE_PYTHON%" -B builder/scripts/bench/tabs.py'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !inputs.benchmark_faust_options }}
+        if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' }}
         with:
           name: ${{ steps.build.outputs.base }}-Windows-x64${{ inputs.adaptive && '-essai' || '' }}
           path: Mix/
           if-no-files-found: error
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        if: ${{ !inputs.benchmark_faust_options }}
+        if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' }}
         with:
           name: ${{ steps.build.outputs.base }}-Windows-x64${{ inputs.adaptive && '-essai' || '' }}
           path: verified-zip
       - name: Vérifier la version Windows et tester les trois modes de lancement sans Qt dans le PATH
-        if: ${{ !inputs.benchmark_faust_options }}
+        if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' }}
         working-directory: verified-zip
         shell: cmd
         run: |
@@ -208,24 +221,58 @@ jobs:
           "%PORTABLE_PYTHON%" sources/portable/version.py
 
       - name: Mesurer les options Faust, sans construire de standalone
-        if: inputs.benchmark_faust_options
+        if: needs.selection.outputs.benchmark_faust_options == 'true'
         shell: cmd
         run: |
           set "PATH=%QT_ROOT_DIR%\..\..\Tools\mingw1310_64\bin;%PATH%"
           echo Builder %GITHUB_REPOSITORY% commit %GITHUB_SHA% > benchmark.log
           echo Modele %MODEL_FOLDER%, source SCMixer %SCMIXER_SHA% >> benchmark.log
-          "%PORTABLE_PYTHON%" -B experiments/qt-faust/portable/bench_faust.py --model "builder/models/%MODEL_FOLDER%/model.json" --model-name "%MODEL_FOLDER%" --output benchmark-results --tools win-bench/tools.json --fc fc --source-commit "%SCMIXER_SHA%" --target windows-x64-experiment --host-processor "%PROCESSOR_IDENTIFIER%" --cpu fma --trials 3 >> benchmark.log 2>&1
+          "%PORTABLE_PYTHON%" -B experiments/qt-faust/portable/bench_faust.py --model "builder/models/%MODEL_FOLDER%/model.json" --model-name "%MODEL_FOLDER%" --output benchmark-results --tools win-bench/tools.json --fc fc --source-commit "%SCMIXER_SHA%" --target windows-x64-%BENCHMARK_CPU% --host-processor "%PROCESSOR_IDENTIFIER%" --cpu %BENCHMARK_CPU% --trials 3 >> benchmark.log 2>&1
           set "BENCHMARK_RESULT=%ERRORLEVEL%"
           type benchmark.log
           exit /b %BENCHMARK_RESULT%
+      - name: Écrire le rapport et les options du modèle
+        if: ${{ always() && needs.selection.outputs.benchmark_faust_options == 'true' && hashFiles('benchmark-results/report.json') != '' }}
+        shell: cmd
+        run: |
+          "%PORTABLE_PYTHON%" -B builder/scripts/benchmark_results.py project --model "builder/models/%MODEL_FOLDER%/model.json" --benchmark benchmark-results --output "benchmark-profile/%MODEL_FOLDER%" --target windows-x64-%BENCHMARK_CPU% --run "%GITHUB_SERVER_URL%/%GITHUB_REPOSITORY%/actions/runs/%GITHUB_RUN_ID%"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ always() && inputs.benchmark_faust_options }}
+        if: ${{ always() && needs.selection.outputs.benchmark_faust_options == 'true' }}
         with:
-          name: faust-options-${{ matrix.folder }}-windows-x64-experiment
+          name: faust-options-${{ matrix.folder }}-windows-x64
           path: |
             benchmark-results/
+            benchmark-profile/
             benchmark.log
           if-no-files-found: error
+
+  write_benchmark_results:
+    needs: [selection, portable]
+    if: ${{ always() && needs.selection.result == 'success' && needs.selection.outputs.benchmark_faust_options == 'true' && needs.selection.outputs.jobs != '[]' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: faust-options-*-windows-x64
+          path: benchmark-artifacts
+      - name: Écrire les fichiers dans les dossiers des modèles
+        env:
+          JOBS: ${{ needs.selection.outputs.jobs }}
+        run: python3 -B scripts/benchmark_results.py collect --root models --artifacts benchmark-artifacts --jobs "$JOBS"
+      - name: Enregistrer les résultats dans les dossiers des modèles
+        run: |
+          git add -- 'models/*/benchmark-report.json' 'models/*/compile-options.json'
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Mesures Faust : résultats $GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/main
 
   preview:
     needs: [selection, portable]

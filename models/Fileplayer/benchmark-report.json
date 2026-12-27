@@ -1,0 +1,31 @@
+{
+  "modelSourceSha256": "e1d05f9e06f2ebf438ac996428ab7432351a686ecf3b2a12b9cf81754c72c167",
+  "targets": {
+    "windows-x64-fma": {
+      "format": "scmixer.benchmark.faust-options.v1",
+      "modelSourceSha256": "399475d0767fd9f6637bf4f1b4dd040a6fd9b880c452509e959bccf38e4a04cf",
+      "modelSha256": "2b51f96a78ce2d151b182840951beb401391888ee8a3758c5f453bf872ef9839",
+      "sourceCommit": "6ae514f43a0fa3aa2bb87957b0d9da175d097203",
+      "benchmarkSources": {
+        "bench_faust.py": "997c3d4d5f86d24cadf5b5ab77f141fe969740b1f1a3227f2a7698bece42d910",
+        "Headless.cpp": "08632d798ec0403a8276b6d65854e8ea0a9d295439e56b6b8e3965a5d3b49b06",
+        "portable_defs.py": "206ad2ad20496adb793b1c00949b2e251c3ade1330dab23350d9beebbb2d69f5",
+        "bench.py": "84e50711180ae2ac7f9794592f051188bbb6f25bddf70cffd1c2155733c6016a"
+      },
+      "activeEngine": "SuperCollider",
+      "host": "Windows-2022Server-10.0.20348-SP0",
+      "cpu": "fma",
+      "hostProcessor": "Intel64 Family 6 Model 207 Stepping 2, GenuineIntel",
+      "sampleRate": 48000,
+      "blockFrames": 64,
+      "warmupBlocks": 750,
+      "blocks": 4500,
+      "trials": 3,
+      "seed": 42,
+      "status": "blocked",
+      "reason": "Source fichier : le graphe Faust actuel ne lit pas ce signal ; mesure refusée",
+      "run": "https://github.com/timox/SCMixer-Builder/actions/runs/52132341661",
+      "candidates": {}
+    }
+  }
+}

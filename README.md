@@ -27,7 +27,7 @@ Le nom d’un dossier doit correspondre exactement. Un dossier inconnu ou une bi
 2. Laissez les champs texte vides pour utiliser le [modèle de référence à quatre platines](https://github.com/timox/SCMixer/blob/791ff16b3949a1d2ced967b742a6d506b8e8aa3c/experiments/qt-faust/portable/default-model.json) avec sorties Master et Cue. Cochez le test audio pour contrôler les sondes et la réponse du fader avec un signal synthétique.
 3. Lancez le workflow. Attendez la réussite de la vérification finale, puis téléchargez le ZIP dans **Artifacts**. Extrayez tout le dossier et lancez le fichier EXE. Gardez les DLL à ses côtés.
 
-La compilation est expérimentale. Le test automatique ne vérifie pas votre interface audio physique. Commencez à faible volume et comparez le rendu avec SCMixer.
+Le test automatique ne vérifie pas votre interface audio physique. Commencez à faible volume et comparez le rendu avec SCMixer.
 
 ## MIDI, OSC, fichiers audio et maquettes à onglets
 
@@ -43,7 +43,7 @@ La compilation accepte aussi les commandes Mix et Volume de sortie placées sur 
 2. Vérifiez le badge **Private**, les collaborateurs et la présence de `.github/workflows/portable.yml` sur la branche par défaut.
 3. Vérifiez que GitHub Actions est autorisé et consultez votre quota de minutes Windows. Faites un premier essai avec les quatre platines. Aucun secret de dépôt supplémentaire n’est requis.
 
-Chaque copie est indépendante. GitHub ne synchronise pas automatiquement les prochaines mises à jour du modèle. Pour mettre à jour une ancienne copie, reprenez ensemble [.github/workflows/portable.yml](.github/workflows/portable.yml), [scripts/models.py](scripts/models.py), [scripts/release.py](scripts/release.py) et [models/README.md](models/README.md) depuis la même révision de Builder. Conservez vos dossiers de modèles et vos adaptations locales.
+Chaque copie est indépendante. GitHub ne synchronise pas automatiquement les prochaines mises à jour du modèle. Pour mettre à jour une ancienne copie, reprenez ensemble [.github/workflows/portable.yml](.github/workflows/portable.yml), [scripts/models.py](scripts/models.py), [scripts/benchmark_results.py](scripts/benchmark_results.py), [scripts/release.py](scripts/release.py) et [models/README.md](models/README.md) depuis la même révision de Builder. Conservez vos dossiers de modèles et vos adaptations locales.
 
 ## Compiler depuis l’éditeur de SCMixer
 
@@ -68,7 +68,7 @@ Laissez la case décochée pour les essais, les envois directs depuis SCMixer, l
 
 ## Contrat et provenance
 
-Le workflow de compilation accepte uniquement `workflow_dispatch` sur la branche choisie. Les étapes de sélection et de compilation utilisent `contents: read`.
+Le workflow accepte `workflow_dispatch` sur la branche choisie et déclenche le banc Faust sur les modifications de `models/<nom>/model.json` poussées sur `main`. Les étapes de sélection et de compilation lisent le dépôt ; le job de résultats écrit les deux fichiers de mesure sur `main`.
 
 | Entrée | Rôle |
 |---|---|
@@ -77,6 +77,8 @@ Le workflow de compilation accepte uniquement `workflow_dispatch` sur la branche
 | `draft` | Prépare un brouillon pour un modèle enregistré. Désactivé par défaut. |
 | `adaptive` | Essai des spectres à la demande sur un dossier SuperCollider, sans publication. |
 | `verify_audio` | Active le test audio optionnel. |
+| `benchmark_faust_options` | Lance le banc des options Faust sur un dossier ou `all`. |
+| `benchmark_cpu` | CPU du banc des options Faust : FMA (défaut), x64 ou AVX2. |
 | `request` | Identifiant de suivi affiché dans Actions. Laissez-le vide pour un essai manuel. |
 
 Le ZIP contient `model.json` (graphe et interface compilés), `build.json` (version, empreinte du modèle, commit de SCMixer et numéro d’exécution) et `provenance.json` (dépôts et commits de SCMixer et du workflow Builder, dossier sélectionné le cas échéant). Conservez l’export original pour recompiler le modèle.
@@ -85,7 +87,11 @@ La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://git
 
 ## Mesurer les performances
 
-### Campagne Faust par modèle
+### Options de compilation par modèle
+
+Ajouter ou modifier un `model.json` sous `models/` sur `main` déclenche le banc pour ce modèle. Le rapport `benchmark-report.json` et les options `compile-options.json` sont écrits dans son dossier. Pour reprendre la mesure manuellement, cocher `benchmark_faust_options` et sélectionner le modèle et le profil CPU. Voir [le fonctionnement du banc](models/README.md#banc-de-test-faust-et-options-par-modèle).
+
+### Mesures du moteur complet
 
 Dans **Actions → SCMixer Builder · Windows x64**, sélectionner un dossier ou `all`,
 cocher **benchmark_audio**, sans `draft` ni `adaptive`. Laisser le nom vide pour le
@@ -101,10 +107,10 @@ de 64 trames, y compris les sondes du moteur réel, mais ni ASIO ni les transiti
 numériques inter-profils. Conserver les rapports bruts et les empreintes avant
 toute proposition de profil. Cette campagne compare les options C++ existantes ;
 elle n'est pas une exploration des options Faust (-vec, -lv, -vs, -mcd) ni une
-sélection automatique du profil de production.
+sélection des options Faust.
 
 ### Banc historique de releases
 
 Dans **Actions → SCMixer Builder · Benchmark Windows**, lancez le test sur le ZIP publié de `warm4` ou indiquez un autre tag compatible. Le [protocole de mesure](scripts/bench/README.md) distingue le rendu SuperCollider avec et sans sondes et les durées par bloc des DLL natives. Les résultats sont disponibles dans le résumé et l’artefact **benchmark-windows**.
 
-Pour essayer la suspension des spectres, ouvrez **Actions → SCMixer Builder · Windows x64**, indiquez `warm4`, cochez **Essai sans publication** et laissez le brouillon décoché. Le ZIP `-essai` contient la console expérimentale et son rapport dans `benchmark/`. Extrayez-le dans un dossier distinct. Le détail des mesures figure dans le [protocole](scripts/bench/README.md#spectres-des-onglets).
+Pour essayer la suspension des spectres, ouvrez **Actions → SCMixer Builder · Windows x64**, indiquez `warm4`, cochez **Essai sans publication** et laissez le brouillon décoché. Le ZIP `-essai` contient la console avec suspension des spectres et son rapport dans `benchmark/`. Extrayez-le dans un dossier distinct. Le détail des mesures figure dans le [protocole](scripts/bench/README.md#spectres-des-onglets).
