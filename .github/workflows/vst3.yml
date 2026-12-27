@@ -1,0 +1,119 @@
+name: SCMixer Builder · VST3 Windows x64
+on:
+  pull_request:
+    paths:
+      - 'vst/**'
+      - '.github/workflows/vst3.yml'
+  workflow_dispatch:
+    inputs:
+      vst:
+        description: Effet VST3 autorisé
+        type: choice
+        options:
+          - mix3-warm-channel
+        default: mix3-warm-channel
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        vst: [mix3-warm-channel]
+    env:
+      SC_DSP_SHA: 8c4eb57e6f095df923cb4a3edf9a76cda2362f4e
+      JUCE_SHA: 4f43011b96eb0636104cb3e433894cda98243626
+      FAUST_SHA256: 2f834c09f59e0af4f541b23a9dc9b6525d0cfd9499989ee3b1754c5876134f7f
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: timox/SC-DSP
+          ref: ${{ env.SC_DSP_SHA }}
+          path: dependencies/sc-dsp
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: juce-framework/JUCE
+          ref: ${{ env.JUCE_SHA }}
+          path: dependencies/juce
+          persist-credentials: false
+      - name: Faust 2.95.5 (archive vérifiée)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'Faust-2.95.5-win64.exe'
+          Invoke-WebRequest 'https://github.com/grame-cncm/faust/releases/download/2.95.5/Faust-2.95.5-win64.exe' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:FAUST_SHA256) { throw 'Faust checksum mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'faust-extract'
+          7z x $archive "-o$dir" -y -bso0
+          if ($LASTEXITCODE -ne 0) { throw 'Faust extraction failed' }
+          $faust = (Get-ChildItem $dir -Recurse -Filter faust.exe | Select-Object -First 1).FullName
+          $include = (Get-ChildItem $dir -Recurse -Filter dsp.h | Where-Object { $_.FullName -match 'faust[\\/]dsp[\\/]dsp.h$' } | Select-Object -First 1).Directory.Parent.Parent.FullName
+          $lib = (Get-ChildItem $dir -Recurse -Filter stdfaust.lib | Select-Object -First 1).Directory.FullName
+          if (-not $faust -or -not $include -or -not $lib) { throw 'Faust files missing' }
+          & $faust --version
+          if ($LASTEXITCODE -ne 0) { throw 'Faust failed' }
+          "FAUST_EXECUTABLE=$faust" >> $env:GITHUB_ENV
+          "FAUST_INCLUDE=$include" >> $env:GITHUB_ENV
+          "FAUST_LIB=$lib" >> $env:GITHUB_ENV
+      - name: Compiler et tester
+        shell: pwsh
+        env:
+          VST: ${{ matrix.vst }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git -C dependencies/sc-dsp rev-parse HEAD) -ne $env:SC_DSP_SHA) { throw 'SC-DSP revision mismatch' }
+          if ((git -C dependencies/juce rev-parse HEAD) -ne $env:JUCE_SHA) { throw 'JUCE revision mismatch' }
+          $out = Join-Path $env:RUNNER_TEMP 'vst-build'
+          cmake -S "vst/$env:VST" -B $out -A x64 "-DFAUST_EXECUTABLE=$env:FAUST_EXECUTABLE" "-DFAUST_INCLUDE=$env:FAUST_INCLUDE" "-DFAUST_LIB=$env:FAUST_LIB" "-DSCDSP_ROOT=$pwd/dependencies/sc-dsp" "-DJUCE_ROOT=$pwd/dependencies/juce"
+          if ($LASTEXITCODE -ne 0) { throw 'Configure failed' }
+          cmake --build $out --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          ctest --test-dir $out -C Release --output-on-failure --timeout 120
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+          "VST_BUILD=$out" >> $env:GITHUB_ENV
+      - name: Préparer le bundle et la provenance
+        shell: pwsh
+        env:
+          VST: ${{ matrix.vst }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dest = Join-Path $env:RUNNER_TEMP 'vst-artifact'
+          New-Item -ItemType Directory -Force "$dest/sources" | Out-Null
+          $bundle = Get-ChildItem "$env:VST_BUILD" -Recurse -Directory -Filter 'Timox Mix3 Warm Channel.vst3' | Select-Object -First 1
+          if (-not $bundle) { throw 'Bundle missing' }
+          Copy-Item $bundle.FullName $dest -Recurse
+          $binary = Join-Path $dest 'Timox Mix3 Warm Channel.vst3/Contents/x86_64-win/Timox Mix3 Warm Channel.vst3'
+          if (-not (Test-Path $binary -PathType Leaf)) { throw 'Windows x64 binary missing' }
+          Copy-Item "vst/$env:VST/*" "$dest/sources" -Recurse
+          Copy-Item 'dependencies/sc-dsp/Mix3/WarmChannel.dsp' "$dest/sources/"
+          Copy-Item "$env:VST_BUILD/generated/WarmDSP.hpp" "$dest/sources/"
+          Copy-Item 'dependencies/sc-dsp/LICENSE' "$dest/LICENSE-GPL-3.0.txt"
+          Copy-Item 'dependencies/sc-dsp/STK-4.3.0.md' "$dest/LICENSE-STK-4.3.0.md"
+          Copy-Item 'dependencies/juce/LICENSE.md' "$dest/LICENSE-JUCE.md"
+          Copy-Item "vst/$env:VST/README.md" "$dest/README.md"
+          @{
+            builderCommit = (git rev-parse HEAD)
+            builderRun = $env:GITHUB_RUN_ID
+            scDspCommit = $env:SC_DSP_SHA
+            scDspFile = 'Mix3/WarmChannel.dsp'
+            scDspSha256 = (Get-FileHash 'dependencies/sc-dsp/Mix3/WarmChannel.dsp').Hash.ToLowerInvariant()
+            juceCommit = $env:JUCE_SHA
+            faustVersion = '2.95.5'
+            faustInstallerSha256 = $env:FAUST_SHA256
+            faustOptions = '-lang cpp -single -cn WarmDSP'
+            binarySha256 = (Get-FileHash $binary).Hash.ToLowerInvariant()
+            architecture = 'Windows x64'
+            tests = 'ctest Release: faust_render, vst3_host'
+          } | ConvertTo-Json | Set-Content "$dest/provenance.json" -Encoding utf8NoBOM
+          "VST_ARTIFACT=$dest" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.vst }}-Windows-x64
+          path: ${{ env.VST_ARTIFACT }}/
+          if-no-files-found: error
