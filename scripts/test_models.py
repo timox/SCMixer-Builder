@@ -42,6 +42,18 @@ class SelectionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 select({**trial, **extra}, self.root)
 
+    def test_benchmark_faust_models(self):
+        self.store("warm4")
+        self.store("Console")
+        trial = {"benchmark_faust_options": "true", "model_name": "warm4"}
+        self.assertEqual(select(trial, self.root), [{"mode": "folder", "folder": "warm4"}])
+        self.assertEqual([job["folder"] for job in select({**trial, "model_name": "all"}, self.root)],
+                         ["Console", "warm4"])
+        for extra in ({"model": "json"}, {"model_name": ""}, {"draft": "true"},
+                      {"adaptive": True}, {"verify_audio": True}):
+            with self.assertRaisesRegex(ValueError, "Benchmark Faust"):
+                select({**trial, **extra}, self.root)
+
     def test_editor_wins(self):
         self.store('Mix4')
         for name in ('Mix4', 'all', ''):

@@ -9,3 +9,11 @@ Dans **Actions → SCMixer Builder · Windows x64 → Run workflow**, choisissez
 Chaque dossier directement sous `models/` doit contenir son propre `model.json`. Respectez la casse. Utilisez de 1 à 60 caractères ASCII, commencez par une lettre ou un chiffre et limitez les séparateurs aux espaces et tirets. Évitez les espaces finaux et les noms réservés sous Windows. Le nom `all` est réservé. Les espaces et tirets consécutifs donnent un seul tiret dans le nom du ZIP. Donnez des noms distincts même après cette conversion.
 
 Le dépôt d’un fichier ne lance aucune compilation. Pour la référence, laissez les champs vides et la case de brouillon décochée. Pour [préparer une release](../README.md#publier-un-portable-dans-github-releases), cochez cette case sur `main`. Si un seul dossier existe, il sera sélectionné automatiquement.
+
+## Comparer les options de compilation Faust
+
+Dans le même workflow, cochez `benchmark_faust_options` et indiquez un dossier ou `all` dans `model_name`. Laissez `model` vide et `draft`, `adaptive` et `verify_audio` décochés. Cette recherche utilise la révision expérimentale explicite du compilateur SCMixer, sans modifier la révision de fabrication normale. Elle ne produit ni standalone, ni ZIP de distribution, ni brouillon de release.
+
+Téléchargez l'artefact `faust-options-<dossier>-windows-x64-experiment` de chaque modèle : il contient le rapport d'expérimentation et le journal identifiant les deux dépôts. Les mesures comparent des candidats Faust avec les mêmes DSP du graphe, sur le runner Windows x64, profil FMA explicite et trois mesures par candidat. Pour les modèles actuellement joués par SuperCollider, il s'agit d'une mesure expérimentale du graphe Faust, non du standalone distribué. Un modèle fichier tel que Fileplayer n'a pas d'entrée physique pour ce banc : le rapport de refus est conservé et le job échoue sans substituer une source audio. Les autres jobs poursuivent leur propre mesure.
+
+Les mesures ne choisissent pas automatiquement le profil de production. Une qualification numérique, matérielle et des transitions reste nécessaire avant de déclarer les options utilisables dans un standalone. Le rapport distingue les candidats mesurés et refusés ; aucun résultat n'atteste l'absence de décrochage ASIO/PipeWire.
