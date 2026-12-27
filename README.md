@@ -4,6 +4,10 @@ Compilez une application audio autonome Windows x64 à partir d’un modèle [SC
 
 **Ce dépôt modèle est public.** Les utilisateurs GitHub connectés peuvent télécharger ses artefacts, y compris les réglages, la maquette et les sources. Créez une copie privée avant de transmettre un modèle confidentiel.
 
+## Effets VST3 expérimentaux
+
+Les effets destinés aux DAW sont séparés des portables : voir [vst/](vst/README.md) et le [workflow VST3 Windows x64](.github/workflows/vst3.yml). Seuls les effets explicitement inscrits sont construits ; le premier est Mix3 Warm Channel.
+
 ## Compiler depuis un dossier
 
 Déposez un export SCMixer sous [models/](models/README.md), par exemple `models/Mix4/model.json`. Le commit conserve la définition sans lancer de compilation. Pour compiler, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow** sur la branche qui contient le fichier.
