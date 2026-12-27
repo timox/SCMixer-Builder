@@ -1,0 +1,635 @@
+{
+  "modelSourceSha256": "1246b00bb5880284043dbfe340c7d9f627d0c257c9779d54594d642d3493cce6",
+  "targets": {
+    "windows-x64-fma": {
+      "format": "scmixer.benchmark.faust-options.v1",
+      "modelSourceSha256": "50ac775ca5eaf7b557a522dd6a8b3e1634c16530842442a84c150a2e4e7cf619",
+      "modelSha256": "d994f93a1920540ff53da721d2c590a22e38108e4d65bd8668afe90ae4f7468c",
+      "sourceCommit": "6ae514f43a0fa3aa2bb87957b0d9da175d097203",
+      "benchmarkSources": {
+        "bench_faust.py": "997c3d4d5f86d24cadf5b5ab77f141fe969740b1f1a3227f2a7698bece42d910",
+        "Headless.cpp": "08632d798ec0403a8276b6d65854e8ea0a9d295439e56b6b8e3965a5d3b49b06",
+        "portable_defs.py": "206ad2ad20496adb793b1c00949b2e251c3ade1330dab23350d9beebbb2d69f5",
+        "bench.py": "84e50711180ae2ac7f9794592f051188bbb6f25bddf70cffd1c2155733c6016a"
+      },
+      "activeEngine": "SuperCollider",
+      "host": "Windows-2022Server-10.0.20348-SP0",
+      "cpu": "fma",
+      "hostProcessor": "AMD64 Family 26 Model 2 Stepping 1, AuthenticAMD",
+      "sampleRate": 48000,
+      "blockFrames": 64,
+      "warmupBlocks": 750,
+      "blocks": 4500,
+      "trials": 3,
+      "seed": 42,
+      "inputSha256": "83fe86bd009f13e532211ed9821ef6dc8e8a682555e13d1518b41cb3ea77cd10",
+      "changesSha256": "394110137713a3458bd24ecf89359759301aca5402c5b290e5e68f8cec86fea0",
+      "ranking": [
+        {
+          "candidate": "mcd8",
+          "blocks": 27000,
+          "meanNs": 102046.66296296296,
+          "p50Ns": 101500,
+          "p99Ns": 110000,
+          "p999Ns": 153600,
+          "maxNs": 790600,
+          "overBudget": 0
+        },
+        {
+          "candidate": "mcd0-dlt32",
+          "blocks": 27000,
+          "meanNs": 98929.47777777778,
+          "p50Ns": 98100,
+          "p99Ns": 121000,
+          "p999Ns": 206500,
+          "maxNs": 1292300,
+          "overBudget": 0
+        },
+        {
+          "candidate": "mcd0",
+          "blocks": 27000,
+          "meanNs": 94170.3111111111,
+          "p50Ns": 92900,
+          "p99Ns": 125800,
+          "p999Ns": 179300,
+          "maxNs": 736300,
+          "overBudget": 0
+        },
+        {
+          "candidate": "mcd32",
+          "blocks": 27000,
+          "meanNs": 102339.6962962963,
+          "p50Ns": 101400,
+          "p99Ns": 139800,
+          "p999Ns": 178000,
+          "maxNs": 828800,
+          "overBudget": 0
+        },
+        {
+          "candidate": "reference",
+          "blocks": 27000,
+          "meanNs": 102676.01111111112,
+          "p50Ns": 100300,
+          "p99Ns": 181900,
+          "p999Ns": 300200,
+          "maxNs": 595100,
+          "overBudget": 0
+        }
+      ],
+      "status": "measured",
+      "run": "https://github.com/timox/SCMixer-Builder/actions/runs/52132341661",
+      "candidates": {
+        "reference": {
+          "faustOptions": [],
+          "compileOptionsSha256": "59123d4fac111bfd5294628a6620ba8cf37dda685af855e125014fdf16df148b",
+          "executableSha256": "c2995f4b1764a0f2432c2bed8bff2b25184dea916ae7c23b13ddb947eca6d9a2",
+          "cases": {
+            "full": [
+              {
+                "trial": 0,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 100249.37777777777,
+                "p50Ns": 99800,
+                "p99Ns": 106700,
+                "p999Ns": 155000,
+                "maxNs": 203300,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 99829.22222222222,
+                "p50Ns": 99400,
+                "p99Ns": 107000,
+                "p999Ns": 152400,
+                "maxNs": 192100,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 100998.64444444445,
+                "p50Ns": 100600,
+                "p99Ns": 106200,
+                "p999Ns": 153000,
+                "maxNs": 293300,
+                "overBudget": 0
+              }
+            ],
+            "motion": [
+              {
+                "trial": 0,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 98815.55555555556,
+                "p50Ns": 98300,
+                "p99Ns": 106500,
+                "p999Ns": 205400,
+                "maxNs": 436500,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 113495.46666666666,
+                "p50Ns": 105600,
+                "p99Ns": 272000,
+                "p999Ns": 448600,
+                "maxNs": 595100,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 102667.8,
+                "p50Ns": 102800,
+                "p99Ns": 115200,
+                "p999Ns": 167100,
+                "maxNs": 205200,
+                "overBudget": 0
+              }
+            ]
+          }
+        },
+        "mcd0": {
+          "faustOptions": [
+            "-scal",
+            "-mcd",
+            "0"
+          ],
+          "compileOptionsSha256": "497ac89493c4dbb4b5dfa16259e557edb7c4e226bd749e8a7adbeadb5296325f",
+          "executableSha256": "3302dc436ad75557e0c6e7172dbe9c843abaa87b9f762bd1aaae33163c140817",
+          "cases": {
+            "full": [
+              {
+                "trial": 0,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 92709.02222222222,
+                "p50Ns": 92100,
+                "p99Ns": 114900,
+                "p999Ns": 159200,
+                "maxNs": 202100,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 93888.55555555556,
+                "p50Ns": 93500,
+                "p99Ns": 104300,
+                "p999Ns": 157800,
+                "maxNs": 193200,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 94014.88888888889,
+                "p50Ns": 92400,
+                "p99Ns": 136600,
+                "p999Ns": 200900,
+                "maxNs": 351700,
+                "overBudget": 0
+              }
+            ],
+            "motion": [
+              {
+                "trial": 0,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 92876.66666666667,
+                "p50Ns": 91300,
+                "p99Ns": 126300,
+                "p999Ns": 176700,
+                "maxNs": 205600,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 97368.26666666666,
+                "p50Ns": 97200,
+                "p99Ns": 105200,
+                "p999Ns": 154500,
+                "maxNs": 390900,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 94164.46666666666,
+                "p50Ns": 93000,
+                "p99Ns": 125600,
+                "p999Ns": 211100,
+                "maxNs": 736300,
+                "overBudget": 0
+              }
+            ]
+          }
+        },
+        "mcd8": {
+          "faustOptions": [
+            "-scal",
+            "-mcd",
+            "8"
+          ],
+          "compileOptionsSha256": "604e12e1993fbaf6854e149d1955c311c6a93890d39c513f2f507be3a2a26bbb",
+          "executableSha256": "9cae924f5f81e4052495cc565732c4e99d32009e2f7ed4cef3a3d2ede51bc7ed",
+          "cases": {
+            "full": [
+              {
+                "trial": 0,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 100282.37777777777,
+                "p50Ns": 99600,
+                "p99Ns": 117700,
+                "p999Ns": 166300,
+                "maxNs": 179600,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 101906.37777777777,
+                "p50Ns": 101800,
+                "p99Ns": 107700,
+                "p999Ns": 167700,
+                "maxNs": 197100,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 101699.75555555556,
+                "p50Ns": 101200,
+                "p99Ns": 109000,
+                "p999Ns": 146100,
+                "maxNs": 790600,
+                "overBudget": 0
+              }
+            ],
+            "motion": [
+              {
+                "trial": 0,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 99538.84444444445,
+                "p50Ns": 99400,
+                "p99Ns": 104500,
+                "p999Ns": 140900,
+                "maxNs": 181600,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 104635.22222222222,
+                "p50Ns": 104500,
+                "p99Ns": 109900,
+                "p999Ns": 145800,
+                "maxNs": 183800,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 104217.4,
+                "p50Ns": 102800,
+                "p99Ns": 113100,
+                "p999Ns": 160500,
+                "maxNs": 264200,
+                "overBudget": 0
+              }
+            ]
+          }
+        },
+        "mcd32": {
+          "faustOptions": [
+            "-scal",
+            "-mcd",
+            "32"
+          ],
+          "compileOptionsSha256": "032370500e3a86e2bb11241558260c9e3acd1b3eee50c1206cf0776206b3b28a",
+          "executableSha256": "050f1c46f11c8ded3a9b0dfa905996c11bd16fe5c731e2fcecc5e650c8545a0f",
+          "cases": {
+            "full": [
+              {
+                "trial": 0,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 99173.15555555555,
+                "p50Ns": 98600,
+                "p99Ns": 105100,
+                "p999Ns": 151500,
+                "maxNs": 161300,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 101688.84444444445,
+                "p50Ns": 100300,
+                "p99Ns": 116400,
+                "p999Ns": 204700,
+                "maxNs": 828800,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 102048.15555555555,
+                "p50Ns": 101400,
+                "p99Ns": 108600,
+                "p999Ns": 182800,
+                "maxNs": 257500,
+                "overBudget": 0
+              }
+            ],
+            "motion": [
+              {
+                "trial": 0,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 101955.24444444444,
+                "p50Ns": 101200,
+                "p99Ns": 111800,
+                "p999Ns": 171600,
+                "maxNs": 330800,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 102842.6,
+                "p50Ns": 101700,
+                "p99Ns": 109700,
+                "p999Ns": 149700,
+                "maxNs": 214400,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 106330.17777777778,
+                "p50Ns": 102600,
+                "p99Ns": 157000,
+                "p999Ns": 259000,
+                "maxNs": 528800,
+                "overBudget": 0
+              }
+            ]
+          }
+        },
+        "mcd0-dlt32": {
+          "faustOptions": [
+            "-scal",
+            "-mcd",
+            "0",
+            "-dlt",
+            "32"
+          ],
+          "compileOptionsSha256": "3b7a667a8fd76fb912198b90a0efaec92177c0a79d7f82c81ca3e59422e8c5ac",
+          "executableSha256": "30ec881b67274e1d72125f1be546a543ed843424833b980e68e458fda3bb4895",
+          "cases": {
+            "full": [
+              {
+                "trial": 0,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 98998.3111111111,
+                "p50Ns": 97300,
+                "p99Ns": 167000,
+                "p999Ns": 304700,
+                "maxNs": 1292300,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 98974.13333333333,
+                "p50Ns": 98100,
+                "p99Ns": 134300,
+                "p999Ns": 180400,
+                "maxNs": 251200,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "fce0bec11c7e08cec744289d7f84f643a5290ca2c57f9bcfefc9644bd9f30ed8",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 96177.86666666667,
+                "p50Ns": 96300,
+                "p99Ns": 101300,
+                "p999Ns": 142100,
+                "maxNs": 180900,
+                "overBudget": 0
+              }
+            ],
+            "motion": [
+              {
+                "trial": 0,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 99378.28888888888,
+                "p50Ns": 99100,
+                "p99Ns": 103600,
+                "p999Ns": 141600,
+                "maxNs": 169100,
+                "overBudget": 0
+              },
+              {
+                "trial": 1,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 101367.8,
+                "p50Ns": 101200,
+                "p99Ns": 109000,
+                "p999Ns": 165600,
+                "maxNs": 289200,
+                "overBudget": 0
+              },
+              {
+                "trial": 2,
+                "outputSha256": "b026b533d7fc71dd4ade6843fef8942e77c3a7000ec9e0c4b404741d2d82123d",
+                "identicalToReference": true,
+                "blocks": 4500,
+                "meanNs": 98680.46666666666,
+                "p50Ns": 97500,
+                "p99Ns": 117500,
+                "p999Ns": 181200,
+                "maxNs": 352400,
+                "overBudget": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "linux-x64": {
+      "sourceCommit": "7208a2fd19f99dea9778000e212cf03da2c73327",
+      "benchmarkSources": {
+        "bench_faust.py": "4fd8e50eb1bca7447f17ed2c3b9c84e6f1989bec2cedd9fb654ec805a34b0a99",
+        "Headless.cpp": "da9455b7d0e38898356ca6f4cda008fc1746913f02bb996a68684b3a350f8be8",
+        "portable_defs.py": "3dca478d2189a3203f8448fa5aa046e2e32d1c2a769c0f5afd6d9b4505b6da8a",
+        "bench.py": "03ecede2cae3f629346182654b33320c3301e1eef2bdb50d3f81a36f866a0ce0"
+      },
+      "modelSourceSha256": "1246b00bb5880284043dbfe340c7d9f627d0c257c9779d54594d642d3493cce6",
+      "modelSha256": "0f4d73600b881f4606430eb36636e06df5f3123946652a936bbcd25f543cc16d",
+      "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "hostProcessor": "AMD EPYC 9V74 80-Core Processor",
+      "cpuAffinity": 0,
+      "sampleRate": 48000,
+      "blockFrames": 64,
+      "warmupBlocks": 750,
+      "blocks": 4500,
+      "trials": 3,
+      "scalarSearch": {
+        "cpu": "fma",
+        "ranking": [
+          {
+            "candidate": "mcd0-dlt32",
+            "blocks": 27000,
+            "meanNs": 252545.95674074074,
+            "p50Ns": 157117,
+            "p99Ns": 1738134,
+            "p999Ns": 3867823,
+            "maxNs": 26435231,
+            "overBudget": 437
+          },
+          {
+            "candidate": "mcd0",
+            "blocks": 27000,
+            "meanNs": 246572.9308148148,
+            "p50Ns": 154182,
+            "p99Ns": 1873989,
+            "p999Ns": 5369853,
+            "maxNs": 34269605,
+            "overBudget": 479
+          },
+          {
+            "candidate": "reference",
+            "blocks": 27000,
+            "meanNs": 270953.70296296297,
+            "p50Ns": 164727,
+            "p99Ns": 1837845,
+            "p999Ns": 5548436,
+            "maxNs": 20438999,
+            "overBudget": 501
+          },
+          {
+            "candidate": "mcd8",
+            "blocks": 27000,
+            "meanNs": 283113.5773333333,
+            "p50Ns": 164377,
+            "p99Ns": 2154981,
+            "p999Ns": 5049835,
+            "maxNs": 31957790,
+            "overBudget": 694
+          },
+          {
+            "candidate": "mcd32",
+            "blocks": 27000,
+            "meanNs": 317019.635962963,
+            "p50Ns": 167071,
+            "p99Ns": 2463516,
+            "p999Ns": 6911937,
+            "maxNs": 45296885,
+            "overBudget": 910
+          }
+        ],
+        "reference": "Faust"
+      },
+      "cpuSearch": {
+        "faustCandidate": "mcd8",
+        "ranking": [
+          {
+            "cpu": "fma",
+            "identical": true,
+            "blocks": 27000,
+            "meanNs": 223487.0967037037,
+            "p50Ns": 147031,
+            "p99Ns": 1208182,
+            "p999Ns": 3562479,
+            "maxNs": 25697227,
+            "overBudget": 237
+          },
+          {
+            "cpu": "avx2",
+            "identical": true,
+            "blocks": 27000,
+            "meanNs": 254188.34303703703,
+            "p50Ns": 150957,
+            "p99Ns": 1647098,
+            "p999Ns": 6862468,
+            "maxNs": 43057341,
+            "overBudget": 377
+          },
+          {
+            "cpu": "x64",
+            "identical": true,
+            "blocks": 27000,
+            "meanNs": 1128630.7463333334,
+            "p50Ns": 903660,
+            "p99Ns": 4157347,
+            "p999Ns": 15526303,
+            "maxNs": 33859879,
+            "overBudget": 4586
+          }
+        ]
+      },
+      "note": "Comparaison CPU à options Faust fixées au meilleur candidat Windows mesuré. Les résultats ne proviennent pas d’une recherche de toutes les combinaisons CPU/Faust. Gigue de la VM observée.",
+      "evidence": "SCMixer-faust-comparaison-CPU-20261227.zip",
+      "inputSha256": "83fe86bd009f13e532211ed9821ef6dc8e8a682555e13d1518b41cb3ea77cd10",
+      "changesSha256": "d2c3795bc66647cf64f57a61a57969564c491c9c0f42358b1b06663d30528d29"
+    }
+  }
+}
