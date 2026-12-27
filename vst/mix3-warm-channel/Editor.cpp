@@ -25,7 +25,7 @@ void WarmEditor::Controls::drawLinearSlider(Graphics& g,int x,int y,int w,int h,
     const float cx=x+w*.62f;
     g.setColour(line);g.drawRoundedRectangle(cx-4,y,8.f,float(h),3.f,1.f);
     for(int v=6;v>=-36;v-=6){const float yy=y+(6-v)/42.f*h;g.setColour(white);g.setFont(13);g.drawText((v>0?"+":"")+String(v),Rectangle<float>(x,yy-9,cx-x-18,18),Justification::centredRight,false);g.drawLine(cx-15,yy,cx-7,yy,1.f);}
-    g.setColour(Colour(0xff888888));g.fillRect(cx-20,sliderPos-10,40,20);g.setColour(white);g.drawRect(cx-20,sliderPos-10,40,20,1.f);g.fillRect(cx-20,sliderPos-1,40,2);
+    g.setColour(Colour(0xff888888));g.fillRect(cx-20.f,sliderPos-10.f,40.f,20.f);g.setColour(white);g.drawRect(cx-20.f,sliderPos-10.f,40.f,20.f,1.f);g.fillRect(cx-20.f,sliderPos-1.f,40.f,2.f);
 }
 Rectangle<float> WarmEditor::FilterGraph::plot() const {return getLocalBounds().toFloat().reduced(10,9).withTrimmedLeft(41).withTrimmedBottom(19);}
 double WarmEditor::FilterGraph::maxFreq() const {return std::min(20000.,.499*processor.displayRate.load());}
