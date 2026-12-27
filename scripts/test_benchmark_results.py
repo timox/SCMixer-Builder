@@ -47,6 +47,13 @@ class BenchmarkResultsTests(unittest.TestCase):
         report=read(self.folder/"benchmark-report.json")["targets"]["windows-x64-fma"]
         self.assertNotIn("blockTimesNs", report["candidates"]["winner"]["cases"]["full"][0])
 
+    def test_missing_does_not_discard_completed_results(self):
+        self.report()
+        project(self.model, self.bench, self.output, "windows-x64-fma", "run")
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            collect(self.root/"models", self.artifacts, ["Missing", "New"])
+        self.assertTrue((self.folder/"compile-options.json").is_file())
+
     def test_blocked_and_changed_model(self):
         self.report(blocked=True)
         project(self.model, self.bench, self.output, "windows-x64-fma", "run")

@@ -73,7 +73,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       MODEL_FOLDER: ${{ matrix.folder || '' }}
-      SCMIXER_SHA: 791ff16b3949a1d2ced967b742a6d506b8e8aa3c
+      SCMIXER_SHA: 38fb2d5693c69429eb22ddc243d9b6156b52c34e
       BENCHMARK_CPU: ${{ needs.selection.outputs.benchmark_cpu }}
       BENCHMARK_AUDIO: ${{ inputs.benchmark_audio }}
       VERIFY_AUDIO: ${{ inputs.verify_audio }}
@@ -132,7 +132,9 @@ jobs:
       - name: Qualifier le contrat du générateur de standalone
         if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' && !inputs.benchmark_audio }}
         working-directory: experiments/qt-faust/portable
-        run: python -B test_profile.py
+        run: |
+          python -B test_profile.py
+          python -B test_compile_options.py
       - name: SuperCollider, Faust et moteur
         shell: cmd
         run: |
@@ -166,6 +168,7 @@ jobs:
           rem Le générateur inscrit GITHUB_SHA dans build.json et dans la ressource Windows.
           set "GITHUB_SHA=%SCMIXER_SHA%"
           if defined MODEL_FOLDER set "GITHUB_EVENT_PATH=%RUNNER_TEMP%\model-event.json"
+          if /I not "%BENCHMARK_AUDIO%"=="true" if defined MODEL_FOLDER if exist "builder/models/%MODEL_FOLDER%/compile-options.json" set "SCMIXER_COMPILE_OPTIONS=builder/models/%MODEL_FOLDER%/compile-options.json"
           "%PORTABLE_PYTHON%" experiments/qt-faust/portable/build.py
       - name: Résumer les mesures Faust du modèle
         if: inputs.benchmark_audio
@@ -262,6 +265,8 @@ jobs:
           pattern: faust-options-*-windows-x64
           path: benchmark-artifacts
       - name: Écrire les fichiers dans les dossiers des modèles
+        id: collect
+        continue-on-error: true
         env:
           JOBS: ${{ needs.selection.outputs.jobs }}
         run: python3 -B scripts/benchmark_results.py collect --root models --artifacts benchmark-artifacts --jobs "$JOBS"
@@ -273,6 +278,9 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Mesures Faust : résultats $GITHUB_RUN_ID"
           git push origin HEAD:refs/heads/main
+      - name: Signaler les résultats manquants
+        if: steps.collect.outcome == 'failure'
+        run: exit 1
 
   preview:
     needs: [selection, portable]

@@ -86,11 +86,16 @@ def project(model, benchmark, output, target, run):
 
 def collect(root, artifacts, folders):
     """Materialise the two files from the completed jobs in the tested tree."""
+    missing = []
     for folder in folders:
         model = root / folder / "model.json"
         pair = artifacts / f"faust-options-{folder}-windows-x64" / "benchmark-profile" / folder
+        filenames = ("benchmark-report.json", "compile-options.json")
+        if not all((pair / name).is_file() for name in filenames):
+            missing.append(folder)
+            continue
         identity = model_identity(model)
-        for filename in ("benchmark-report.json", "compile-options.json"):
+        for filename in filenames:
             source = pair / filename
             data = read(source)
             if data["modelSourceSha256"] != identity:
@@ -103,6 +108,8 @@ def collect(root, artifacts, folders):
                 if old["modelSourceSha256"] == identity:
                     data["targets"] = {**old["targets"], **data["targets"]}
             write(destination, data)
+    if missing:
+        raise ValueError("Résultats absents : " + ", ".join(missing))
 
 
 def main():

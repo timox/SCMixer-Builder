@@ -24,7 +24,7 @@ Le nom d’un dossier doit correspondre exactement. Un dossier inconnu ou une bi
 ## Essayer les quatre platines
 
 1. Dans votre dépôt, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow**.
-2. Laissez les champs texte vides pour utiliser le [modèle de référence à quatre platines](https://github.com/timox/SCMixer/blob/791ff16b3949a1d2ced967b742a6d506b8e8aa3c/experiments/qt-faust/portable/default-model.json) avec sorties Master et Cue. Cochez le test audio pour contrôler les sondes et la réponse du fader avec un signal synthétique.
+2. Laissez les champs texte vides pour utiliser le [modèle de référence à quatre platines](https://github.com/timox/SCMixer/blob/38fb2d5693c69429eb22ddc243d9b6156b52c34e/experiments/qt-faust/portable/default-model.json) avec sorties Master et Cue. Cochez le test audio pour contrôler les sondes et la réponse du fader avec un signal synthétique.
 3. Lancez le workflow. Attendez la réussite de la vérification finale, puis téléchargez le ZIP dans **Artifacts**. Extrayez tout le dossier et lancez le fichier EXE. Gardez les DLL à ses côtés.
 
 Le test automatique ne vérifie pas votre interface audio physique. Commencez à faible volume et comparez le rendu avec SCMixer.
@@ -47,7 +47,7 @@ Chaque copie est indépendante. GitHub ne synchronise pas automatiquement les pr
 
 ## Compiler depuis l’éditeur de SCMixer
 
-Dans une version équipée des [réglages GitHub](https://github.com/timox/SCMixer/blob/791ff16b3949a1d2ced967b742a6d506b8e8aa3c/docs/preparer-une-maquette-portable.md#renseigner-le-jeton-github), enregistrez le circuit et la maquette.
+Dans une version équipée des [réglages GitHub](https://github.com/timox/SCMixer/blob/38fb2d5693c69429eb22ddc243d9b6156b52c34e/docs/preparer-une-maquette-portable.md#renseigner-le-jeton-github), enregistrez le circuit et la maquette.
 
 1. Créez un jeton GitHub à grain fin limité à votre dépôt privé avec **Actions → Read and write**.
 2. Sous **Exporter → Réglages GitHub…**, indiquez votre dépôt (`votre-compte/SCMixer-Builder`), la branche et le jeton. Gardez le jeton sur votre ordinateur. Ne le placez jamais dans un champ du workflow ou dans Git.
@@ -83,13 +83,13 @@ Le workflow accepte `workflow_dispatch` sur la branche choisie et déclenche le 
 
 Le ZIP contient `model.json` (graphe et interface compilés), `build.json` (version, empreinte du modèle, commit de SCMixer et numéro d’exécution) et `provenance.json` (dépôts et commits de SCMixer et du workflow Builder, dossier sélectionné le cas échéant). Conservez l’export original pour recompiler le modèle.
 
-La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/791ff16b3949a1d2ced967b742a6d506b8e8aa3c). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez la référence, un dossier, le lot `all` et l’envoi direct avec et sans MIDI/OSC.
+La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://github.com/timox/SCMixer/commit/38fb2d5693c69429eb22ddc243d9b6156b52c34e). Avant de la mettre à jour, vérifiez la compatibilité du générateur avec les exports et retestez la référence, un dossier, le lot `all` et l’envoi direct avec et sans MIDI/OSC.
 
 ## Mesurer les performances
 
 ### Options de compilation par modèle
 
-Ajouter ou modifier un `model.json` sous `models/` sur `main` déclenche le banc pour ce modèle. Le rapport `benchmark-report.json` et les options `compile-options.json` sont écrits dans son dossier. Pour reprendre la mesure manuellement, cocher `benchmark_faust_options` et sélectionner le modèle et le profil CPU. Voir [le fonctionnement du banc](models/README.md#banc-de-test-faust-et-options-par-modèle).
+Ajouter ou modifier un `model.json` sous `models/` sur `main` déclenche le banc pour ce modèle. Le rapport `benchmark-report.json` et les options `compile-options.json` sont écrits dans son dossier. Pour reprendre la mesure manuellement, cocher `benchmark_faust_options` et sélectionner le modèle et le profil CPU. Une compilation ordinaire d'un dossier lit automatiquement son `compile-options.json` : les options Faust et C++ sélectionnées pour Windows x64 FMA sont appliquées, une seule DLL audio est compilée et les options réellement exécutées figurent dans le manifeste du ZIP. `benchmark_audio` continue à comparer les trois DLL indépendamment du choix du modèle. Voir [le fonctionnement du banc](models/README.md#banc-de-test-faust-et-options-par-modèle).
 
 ### Mesures du moteur complet
 
