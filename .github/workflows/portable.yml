@@ -14,6 +14,10 @@ on:
         description: Envoyer un signal de test pour vérifier que le son passe et que le fader modifie le volume (facultatif)
         type: boolean
         default: false
+      benchmark_audio:
+        description: Mesurer les trois profils CPU du moteur Faust réel (sans publication ni périphérique)
+        type: boolean
+        default: false
       adaptive:
         description: Essai sans publication · Suspendre les spectres des onglets masqués et mesurer le gain (un dossier avec SuperCollider)
         type: boolean
@@ -54,8 +58,15 @@ jobs:
       PYTHONUTF8: '1'
       MODEL_FOLDER: ${{ matrix.folder || '' }}
       SCMIXER_SHA: 791ff16b3949a1d2ced967b742a6d506b8e8aa3c
+      BENCHMARK_AUDIO: ${{ inputs.benchmark_audio }}
       VERIFY_AUDIO: ${{ inputs.verify_audio }}
     steps:
+      # La campagne qualifie explicitement cette révision. La publication conserve le SHA
+      # ci-dessus, lu également par release.py.
+      - name: Sélectionner la révision de la campagne Faust
+        if: inputs.benchmark_audio
+        shell: pwsh
+        run: '"SCMIXER_SHA=875413f3e0a0f22132c13ae30827d15cf8192557" | Add-Content $env:GITHUB_ENV -Encoding utf8'
       - name: Charger les sources SCMixer
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -101,7 +112,9 @@ jobs:
         shell: cmd
         run: |
           cd experiments/qt-faust/portable || exit /b 1
-          python -B test_profile.py || exit /b 1
+          if not "%BENCHMARK_AUDIO%"=="true" (
+            python -B test_profile.py || exit /b 1
+          )
           cd ../../../engine || exit /b 1
           call npm ci --no-audit --no-fund || exit /b 1
           cd .. || exit /b 1
@@ -132,6 +145,22 @@ jobs:
           set "GITHUB_SHA=%SCMIXER_SHA%"
           if defined MODEL_FOLDER set "GITHUB_EVENT_PATH=%RUNNER_TEMP%\model-event.json"
           "%PORTABLE_PYTHON%" experiments/qt-faust/portable/build.py
+      - name: Résumer les mesures Faust du modèle
+        if: inputs.benchmark_audio
+        shell: pwsh
+        run: |
+          $lines = @("## Mesures synthétiques Faust · $env:MODEL_FOLDER",
+            "Source SCMixer $env:SCMIXER_SHA · sans pilote, sans qualification numérique inter-profils.",
+            "| Profil | Scénario | P50 (µs) | P99 (µs) | P99.9 (µs) | Max (µs) | Hors budget |",
+            "|---|---|---:|---:|---:|---:|---:|")
+          foreach ($profile in @('x64','fma','avx2')) {
+            $r = Get-Content -Raw "Mix/benchmark-audio-$profile.json" | ConvertFrom-Json
+            foreach ($s in $r.scenarios) {
+              $lines += "| $profile | $($s.scenario) | $([math]::Round($s.p50Ns/1000,3)) | $([math]::Round($s.p99Ns/1000,3)) | $([math]::Round($s.p999Ns/1000,3)) | $([math]::Round($s.maxNs/1000,3)) | $($s.overBudget)/$($s.blocks) |"
+            }
+          }
+          $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          $lines | Write-Output
       - name: Conserver la provenance des deux dépôts
         shell: pwsh
         run: |

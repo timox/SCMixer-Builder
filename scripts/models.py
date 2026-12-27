@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[1] / "models"
 
 def select(inputs, root=ROOT):
     name = inputs.get("model_name", "")
+    if inputs.get("benchmark_audio") in (True, "true") and (
+            inputs.get("draft") in (True, "true") or inputs.get("adaptive") in (True, "true")):
+        raise ValueError("Benchmark Faust : incompatible avec un brouillon ou l'essai SuperCollider des onglets.")
     if inputs.get("adaptive") in (True, "true") and (
             inputs.get("draft") in (True, "true") or inputs.get("model") or not name or name.lower() == "all"):
         raise ValueError("Essai des onglets : indiquez un seul dossier, sans brouillon ni JSON SCMixer.")

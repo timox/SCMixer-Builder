@@ -81,6 +81,26 @@ La variable `SCMIXER_SHA` du workflow fixe la [révision de SCMixer](https://git
 
 ## Mesurer les performances
 
+### Campagne Faust par modèle
+
+Dans **Actions → SCMixer Builder · Windows x64**, sélectionner un dossier ou `all`,
+cocher **benchmark_audio**, sans `draft` ni `adaptive`. Laisser le nom vide pour le
+modèle de référence. La campagne utilise explicitement SCMixer
+`875413f3e0a0f22132c13ae30827d15cf8192557` (banc de la PR #265), sans modifier
+la révision des compilations ordinaires. Chaque modèle produit son propre résultat ;
+un modèle exécuté en SuperCollider est refusé avec la cause, sans substitution ni
+désactivation de ses contrôles. Les autres jobs continuent.
+
+Les ZIP des modèles compatibles contiennent `compile-options.json` et
+`benchmark-audio-{x64,fma,avx2}.json`. Le résumé affiche les durées des sous-blocs
+de 64 trames, y compris les sondes du moteur réel, mais ni ASIO ni les transitions
+numériques inter-profils. Conserver les rapports bruts et les empreintes avant
+toute proposition de profil. Cette campagne compare les options C++ existantes ;
+elle n'est pas une exploration des options Faust (-vec, -lv, -vs, -mcd) ni une
+sélection automatique du profil de production.
+
+### Banc historique de releases
+
 Dans **Actions → SCMixer Builder · Benchmark Windows**, lancez le test sur le ZIP publié de `warm4` ou indiquez un autre tag compatible. Le [protocole de mesure](scripts/bench/README.md) distingue le rendu SuperCollider avec et sans sondes et les durées par bloc des DLL natives. Les résultats sont disponibles dans le résumé et l’artefact **benchmark-windows**.
 
 Pour essayer la suspension des spectres, ouvrez **Actions → SCMixer Builder · Windows x64**, indiquez `warm4`, cochez **Essai sans publication** et laissez le brouillon décoché. Le ZIP `-essai` contient la console expérimentale et son rapport dans `benchmark/`. Extrayez-le dans un dossier distinct. Le détail des mesures figure dans le [protocole](scripts/bench/README.md#spectres-des-onglets).
