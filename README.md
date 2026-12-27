@@ -24,14 +24,14 @@ Le nom d’un dossier doit correspondre exactement. Un dossier inconnu ou une bi
 ## Essayer les quatre platines
 
 1. Dans votre dépôt, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow**.
-2. Laissez les champs texte vides pour utiliser le [modèle de référence à quatre platines](https://github.com/timox/SCMixer/blob/38fb2d5693c69429eb22ddc243d9b6156b52c34e/experiments/qt-faust/portable/default-model.json) avec sorties Master et Cue. Cochez le test audio pour contrôler les sondes et la réponse du fader avec un signal synthétique.
+2. Laissez les champs texte vides pour utiliser le [modèle de référence à quatre platines](https://github.com/timox/SCMixer/blob/9d7e24ea853058b441c73db7a2023dd9267c5c81/experiments/qt-faust/portable/default-model.json) avec sorties Master et Cue. Cochez le test audio pour contrôler les sondes et la réponse du fader avec un signal synthétique.
 3. Lancez le workflow. Attendez la réussite de la vérification finale, puis téléchargez le ZIP dans **Artifacts**. Extrayez tout le dossier et lancez le fichier EXE. Gardez les DLL à ses côtés.
 
 Le test automatique ne vérifie pas votre interface audio physique. Commencez à faible volume et comparez le rendu avec SCMixer.
 
 ## MIDI, OSC, fichiers audio et maquettes à onglets
 
-Si vous activez MIDI ou OSC, ou si une source lit un fichier audio, SuperCollider exécute le modèle. Extrayez tout le ZIP et gardez le dossier `supercollider/` à côté de l’EXE. Le ZIP passe alors d’environ 26 Mo à 155 Mo. Dans un dépôt privé, chaque ZIP conservé compte dans le quota de stockage GitHub Actions, y compris pour un lot.
+MIDI et OSC commandent le moteur Faust sans changer de moteur audio. La lecture de fichiers audio n'est pas encore prise en charge par le graphe Faust du banc. Dans un dépôt privé, chaque ZIP conservé compte dans le quota de stockage GitHub Actions, y compris pour un lot.
 
 L’option **Se présenter comme un périphérique MIDI** ajoute un dossier `midi/` à garder lui aussi à côté de l’EXE. Elle demande Windows 11 avec Windows MIDI Services sur l’ordinateur qui joue. Un fichier audio se choisit dans le portable : il n’est ni envoyé à la compilation ni placé dans le ZIP.
 

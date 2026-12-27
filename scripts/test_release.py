@@ -30,16 +30,25 @@ class Publication(unittest.TestCase):
         self.calls = []
         self.make_zip("Mix4")
 
-    def make_zip(self, folder):
+    def make_zip(self, folder, selected=False):
         self.zip = self.root/"original.zip"
-        model = json.dumps(dict(name="Mix4", graph={}, layout={}, model=self.export["model"])).encode()
+        layout = {"interface": {"control": {"engines": ["osc"]}}} if selected else {}
+        self.export["layout"] = layout
+        model = json.dumps(dict(name="Mix4", graph={}, layout=layout, model=self.export["model"])).encode()
+        options = {"engine": "Faust"}
+        if selected:
+            options["selectedProfile"] = {"target": "windows-x64-fma", "candidate": "mcd0"}
+        options_bytes = json.dumps(options).encode()
+        audio = ("mix-fma.dll",) if selected else ("mix-x64.dll", "mix-avx2.dll", "mix-fma.dll")
         with zipfile.ZipFile(self.zip, "w") as z:
             z.writestr("model.json", model)
             z.writestr("provenance.json", json.dumps(dict(builder=self.repo, builderCommit="b"*40,
                        source="timox/SCMixer", sourceCommit=self.source, run="123", modelFolder=folder)))
             z.writestr("build.json", json.dumps(dict(commit=self.source, version="2.0.0-build.13", attempt=1, run="123", modelName="Mix4",
-                       executable="Mix4.exe", model=self.export["model"], modelSha256=hashlib.sha256(model).hexdigest())))
-            for name in ("Mix4.exe", "mix-x64.dll", "mix-avx2.dll", "mix-fma.dll", "Qt6Core.dll",
+                       executable="Mix4.exe", model=self.export["model"], modelSha256=hashlib.sha256(model).hexdigest(),
+                       compileOptionsSha256=hashlib.sha256(options_bytes).hexdigest())))
+            z.writestr("compile-options.json", options_bytes)
+            for name in ("Mix4.exe", *audio, "Qt6Core.dll",
                          "platforms/qwindows.dll", "GPL-3.txt", "PortAudio-LICENSE.txt", "sources/portable/build.py"):
                 z.writestr(name, "test")
         self.digest = hashlib.sha256(self.zip.read_bytes()).hexdigest()
@@ -86,6 +95,11 @@ class Publication(unittest.TestCase):
         self.assertEqual(create[create.index("--target")+1], "b"*40)
         self.assertEqual(Path(create[-2]).read_bytes(), self.zip.read_bytes())
         self.assertEqual(Path(create[-1]).read_text(), self.digest+"  "+Path(create[-2]).name+"\n")
+
+    def test_selected_faust_profile_with_osc(self):
+        self.make_zip("Mix4", selected=True)
+        self.execute(False)
+        self.assertIn(self.tag, (self.root/"summary").read_text())
 
     def test_wrong_branch_commit_or_attempt(self):
         for change in (dict(GITHUB_REF="refs/heads/test"), dict(GITHUB_SHA="c"*40)):

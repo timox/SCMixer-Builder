@@ -45,9 +45,16 @@ def inspect_archive(archive, artifact, run, repo, folder, export, source):
                 and export["model"] == m["model"] == b["model"]
                 and export["graph"] == m["graph"] and export.get("layout", {}) == m["layout"],
                 "Le modèle compilé ne correspond pas au dossier.")
-        required = [b["executable"], "mix-x64.dll", "mix-avx2.dll", "mix-fma.dll", "Qt6Core.dll",
+        # The pinned generator records the engine and selected CPU in its manifest.
+        # Controller declarations are not audio engines.
+        options_bytes = z.read("compile-options.json")
+        require(b["compileOptionsSha256"] == hashlib.sha256(options_bytes).hexdigest(),
+                "Empreinte des options de compilation incorrecte.")
+        options = json.loads(options_bytes)
+        audio = ["mix-fma.dll"] if options.get("selectedProfile") else ["mix-x64.dll", "mix-avx2.dll", "mix-fma.dll"]
+        required = [b["executable"], *audio, "Qt6Core.dll",
                     "platforms/qwindows.dll", "GPL-3.txt", "PortAudio-LICENSE.txt", "sources/portable/build.py"]
-        if m["layout"].get("interface", {}).get("control", {}).get("engines"):
+        if options["engine"] == "SuperCollider":
             required.extend(["supercollider/" + name for name in ("sclang.exe", "scsynth.exe", "portable/plan.scd")])
         require(b["executable"].endswith(".exe") and all(z.getinfo(n).file_size for n in required),
                 "Portable incomplet.")

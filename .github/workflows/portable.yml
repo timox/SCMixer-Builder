@@ -73,7 +73,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       MODEL_FOLDER: ${{ matrix.folder || '' }}
-      SCMIXER_SHA: a520b85d37de533e89a448ad3ffb5dbd29375d5f
+      SCMIXER_SHA: 9d7e24ea853058b441c73db7a2023dd9267c5c81
       BENCHMARK_CPU: ${{ needs.selection.outputs.benchmark_cpu }}
       BENCHMARK_AUDIO: ${{ inputs.benchmark_audio }}
       VERIFY_AUDIO: ${{ inputs.verify_audio }}
@@ -84,10 +84,6 @@ jobs:
         if: inputs.benchmark_audio
         shell: pwsh
         run: '"SCMIXER_SHA=875413f3e0a0f22132c13ae30827d15cf8192557" | Add-Content $env:GITHUB_ENV -Encoding utf8'
-      - name: Sélectionner la révision du banc des options Faust
-        if: needs.selection.outputs.benchmark_faust_options == 'true'
-        shell: pwsh
-        run: '"SCMIXER_SHA=6ae514f43a0fa3aa2bb87957b0d9da175d097203" | Add-Content $env:GITHUB_ENV -Encoding utf8'
       - name: Charger les sources SCMixer
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
