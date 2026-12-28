@@ -1,6 +1,19 @@
 # Fabriquer un effet VST3 depuis le studio SCMixer
 
-Une définition exportée suffit. [LowEnd](LowEnd/model.json) est un exemple stéréo avec le profil Tight Kick. Le dossier reprend exactement le nom du modèle. Choisir un nom stable de 1 à 60 caractères, commençant par une lettre ou un chiffre ASCII. Les espaces internes, tirets et caractères de soulignement sont autorisés. Les noms de périphériques Windows sont réservés.
+## Renforcer une basse avec LowEnd Boost
+
+Insérez [LowEnd Boost](LowEnd%20Boost/model.json) sur une piste stéréo. L’ancien [LowEnd](LowEnd/model.json) reste disponible pour les projets qui utilisent le profil Tight Kick. Ce profil accentue l’attaque et atténue les notes tenues.
+
+1. Lancez une boucle avec la basse ou la grosse caisse. Si le signal frôle déjà 0 dBFS, réduisez le niveau **avant** le plugin de 6 à 9 dB.
+2. Balayez **Frequency** de 30 à 200 Hz. Essayez 50 Hz pour le sous-grave, 80 Hz pour le poids de la basse ou 110 Hz pour son corps.
+3. Ajustez **Boost** de 0 à +12 dB. Le réglage initial ajoute 6 dB à 80 Hz si le niveau le permet. Revenez à 0 dB pour comparer.
+4. Montez **Focus** pour cibler une note, baissez-le pour élargir le renfort. Le facteur Q va de 0,5 à 4 et démarre à 1,4.
+
+Le filtre en cloche renforce les fréquences présentes dans la piste. La protection mesure les deux canaux et réduit uniquement le renfort ajouté si une crête menace de dépasser 0,98 en amplitude. Elle maintient la réduction pendant 50 ms puis la relâche progressivement. Elle ne corrige ni un signal déjà saturé ni les crêtes interéchantillons. Sur un mix très fort, elle peut rendre le renfort presque inaudible.
+
+## Nommage
+
+Une définition exportée suffit. Le dossier reprend exactement le nom du modèle. Choisir un nom stable de 1 à 60 caractères, commençant par une lettre ou un chiffre ASCII. Les espaces internes, tirets et caractères de soulignement sont autorisés. Les noms de périphériques Windows sont réservés.
 
 ## Depuis le studio
 

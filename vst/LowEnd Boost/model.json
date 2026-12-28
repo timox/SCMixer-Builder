@@ -1,0 +1,135 @@
+{
+  "format": "scmixer.mixer.v3",
+  "deliveryTarget": "vst3",
+  "hostContent": {
+    "deliveryTarget": "vst3",
+    "lanes": [
+      {
+        "kind": "host",
+        "id": "host-main",
+        "name": "Signal hôte",
+        "revision": 1,
+        "width": 2,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-c1e336fc-86be-42ae-9dce-a7133239fcbc",
+            "effect": "faust.lowendboost",
+            "sourceSha256": "77d775301fe2366cef6ebf4367a31f8a0879f97fa1709f7794fed693afe53f5f",
+            "values": {
+              "Boost": 6,
+              "Focus": 1.4,
+              "Frequency": 80
+            },
+            "bypass": false,
+            "custom": true
+          }
+        ],
+        "destinations": []
+      }
+    ]
+  },
+  "modelName": "LowEnd Boost",
+  "model": {
+    "id": "preset-1",
+    "revision": "b0cb669accfd676c3cc1216085c091aad475b94d7e1925ed05c67558e2377e73",
+    "layoutRevision": "f0a7ed69023d5bacc6de241d7dcaeec43b3390b63c35c57ee3def7bbc6342ac5"
+  },
+  "graph": {
+    "format": "scmixer.graph.v1",
+    "order": [
+      "host-main"
+    ],
+    "lanes": [
+      {
+        "id": "host-main",
+        "name": "Signal hôte",
+        "kind": "source",
+        "width": 2,
+        "busCount": 0,
+        "ops": [
+          {
+            "kind": "faust",
+            "id": "step-c1e336fc-86be-42ae-9dce-a7133239fcbc",
+            "bus": 0,
+            "args": {
+              "Boost": 6,
+              "Focus": 1.4,
+              "Frequency": 80
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "faust.lowendboost",
+            "familyName": "LowEnd Boost",
+            "sheet": {
+              "scope": "lane",
+              "stage": "faust.lowendboost"
+            },
+            "controls": [
+              {
+                "control": "Boost",
+                "label": "Boost",
+                "type": "number",
+                "min": 0,
+                "max": 12,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "Focus",
+                "label": "Focus",
+                "type": "number",
+                "min": 0.5,
+                "max": 4,
+                "group": "main"
+              },
+              {
+                "control": "Frequency",
+                "label": "Frequency",
+                "type": "number",
+                "min": 30,
+                "max": 200,
+                "log": true,
+                "unit": "Hz",
+                "group": "main"
+              }
+            ]
+          }
+        ],
+        "destinations": []
+      }
+    ],
+    "defs": [
+      {
+        "name": "faust.lowendboost",
+        "width": 2,
+        "faust": {
+          "id": "faust.lowendboost",
+          "sourceSha256": "77d775301fe2366cef6ebf4367a31f8a0879f97fa1709f7794fed693afe53f5f"
+        }
+      }
+    ],
+    "host": {
+      "input": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "output": {
+        "lane": "host-main",
+        "width": 2
+      }
+    }
+  },
+  "layout": {
+    "interface": {
+      "tabs": [
+        "Signal hôte"
+      ],
+      "blocks": {
+        "s0": {
+          "tab": 1
+        }
+      }
+    }
+  }
+}
