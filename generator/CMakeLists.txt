@@ -35,6 +35,7 @@ target_include_directories(Render PRIVATE "${GENERATED}" "${PORTABLE}" "${PROBE_
 target_compile_options(Render PRIVATE $<TARGET_PROPERTY:Studio,COMPILE_OPTIONS>)
 target_compile_definitions(Render PRIVATE $<TARGET_PROPERTY:Studio,COMPILE_DEFINITIONS>)
 add_test(NAME host_render COMMAND Render)
+add_test(NAME stage_bypass COMMAND Render --stages)
 
 add_dependencies(Studio validator)
 get_target_property(bundle Studio SMTG_PLUGIN_PACKAGE_PATH)

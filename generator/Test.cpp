@@ -123,6 +123,7 @@ static bool testMeters(MeterHost &app, Processor &processor, studio::MeterLink &
 struct TestHost final : IComponentHandler
 {
     std::string calls;
+    ParamID expected = tags[0];
     double value = -1;
     IPlugView *dismiss = nullptr;
     tresult PLUGIN_API queryInterface(const TUID, void **out) override
@@ -134,7 +135,7 @@ struct TestHost final : IComponentHandler
     uint32 PLUGIN_API release() override { return 1; }
     tresult PLUGIN_API beginEdit(ParamID id) override
     {
-        calls += id == tags[0] ? 'B' : '?';
+        calls += id == expected ? 'B' : '?';
         if (dismiss) {
             dismiss->removed();
             dismiss->release();
@@ -145,13 +146,13 @@ struct TestHost final : IComponentHandler
     }
     tresult PLUGIN_API performEdit(ParamID id, ParamValue v) override
     {
-        calls += id == tags[0] ? 'P' : '?';
+        calls += id == expected ? 'P' : '?';
         value = v;
         return kResultOk;
     }
     tresult PLUGIN_API endEdit(ParamID id) override
     {
-        calls += id == tags[0] ? 'E' : '?';
+        calls += id == expected ? 'E' : '?';
         return kResultOk;
     }
     tresult PLUGIN_API restartComponent(int32) override { return kNotImplemented; }
@@ -198,7 +199,19 @@ static int testWindow(bool native)
         host.calls.clear();
         if (!testMeters(app, processor, *ctrl.displays.at(ctrl.panels.front()), pass == 1) || !host.calls.empty())
             return 30;
+        for (int i = count; i < parameterCount; ++i) {
+            host.expected = tags[i];
+            host.calls.clear();
+            const double normalized = 1 - initial(i);
+            const float value = float(ctrl.normalizedParamToPlain(tags[i], normalized));
+            SendMessageW(GetParent(ctrl.panels.front()), studio::edit, i, std::bit_cast<uint32_t>(value));
+            if (host.calls != "BPE" || host.value != normalized || ctrl.getParamNormalized(tags[i]) != normalized
+                || ctrl.getParamNormalized(0) != 0)
+                return 33;
+            ctrl.setParamNormalized(tags[i], initial(i));
+        }
         if (count) {
+            host.expected = tags[0];
             host.calls.clear();
             if (ctrl.setParamNormalized(tags[0], .75) != kResultOk || !host.calls.empty())
                 return 25;
@@ -230,8 +243,16 @@ static int testWindow(bool native)
 }
 #endif
 
+#include "StageTest.h"
+
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--stages")) {
+        for (int rate : {44100, 48000, 96000})
+            if (!testStages(rate))
+                return 32;
+        return 0;
+    }
 #ifdef _WIN32
     if (argc == 2 && !strcmp(argv[1], "--window"))
         return testWindow(false);

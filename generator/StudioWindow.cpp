@@ -92,16 +92,6 @@ public:
         options.bind = [this](const QString &key) { return store.bind(key); };
         for (auto item : model["keys"].toArray())
             keys.append(item.toString());
-        // The VST controller exposes global bypass only. Preserve each
-        // stage's compiled state without adding parameters to saved sessions.
-        auto ui = options.layout["interface"].toObject();
-        auto constants = ui["constants"].toArray();
-        for (auto lane : options.graph["lanes"].toArray())
-            for (auto step : lane.toObject()["ops"].toArray())
-                if (step.toObject()["inserted"].toBool())
-                    constants.append(step.toObject()["family"].toString() + ".active");
-        ui["constants"] = constants;
-        options.layout["interface"] = ui;
         surface = std::make_unique<Mixer::Surface>([] {}, options);
         for (const auto &binding : surface->controlBindings()) {
             int index = keys.indexOf(binding.key);
@@ -132,6 +122,9 @@ public:
         surface->laneMeters[0].removeLast();
         if (!correct || clip.clipCount() != 0)
             return false;
+        for (auto &key : keys)
+            if (key.endsWith(":@bypass") && !visible.contains(key))
+                return false;
         int edits = 0;
         surface->valuesEdited = [&](const QStringList &changed) { edits += changed.size(); };
         for (auto &binding : surface->controlBindings()) {
@@ -146,6 +139,9 @@ public:
             if (edits || value->load() != saved)
                 return false;
             binding.apply(position);
+            if (binding.key.endsWith(":@bypass") &&
+                (edits != 1 || value->load() != expected || binding.position() != position))
+                return false;
             if (value->load() != saved && !edits)
                 return false;
             edits = 0;

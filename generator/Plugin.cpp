@@ -31,15 +31,21 @@ constexpr auto layout = channels == 1 ? SpeakerArr::kMono : SpeakerArr::kStereo;
 static_assert(graph::hostLane >= 0 && graph::portCount == 0 && (channels == 1 || channels == 2));
 static_assert(graph::inputCount == channels + int(aux));
 constexpr int count = graph::controlCount;
-using State = std::array<double, count + 1>;
+constexpr int parameterCount = count + int(extras.size());
+constexpr int stateVersion = extras.empty() ? 1 : 2;
+using State = std::array<double, parameterCount + 1>;
 ParamID tag(int i)
 {
-    return i == count ? 0 : tags[i];
+    return i == parameterCount ? 0 : tags[i];
 }
 double initial(int i)
 {
-    if (i == count)
+    if (i == parameterCount)
         return 0;
+    if (i >= count) {
+        const auto &extra = extras[i - count];
+        return graph::values[extra.value].initial / (extra.level ? 4. : 1.);
+    }
     const auto &c = graph::controls[i];
     return std::clamp((double(graph::values[c.value].initial) - c.min) / (c.max - c.min), 0., 1.);
 }
@@ -50,18 +56,24 @@ bool readState(IBStream *stream, State &s)
         return false;
     IBStreamer io(stream, kLittleEndian);
     int32 version, n;
-    if (!io.readInt32(version) || version != 1 || !io.readInt32(n) || n != count + 1)
+    if (!io.readInt32(version) || (version != 1 && version != stateVersion) || !io.readInt32(n)
+        || n != (version == 1 ? count : parameterCount) + 1)
         return false;
-    std::array<bool, count + 1> seen{};
+    // A v1 preset never contains insert switches, even after a v2 preset was loaded.
+    for (int i = count; i < parameterCount; ++i)
+        s[i] = initial(i);
+    std::array<bool, parameterCount + 1> seen{};
     for (int k = 0; k < n; ++k) {
         uint32 id;
         double v;
         if (!io.readInt32u(id) || !io.readDouble(v) || !(v >= 0 && v <= 1))
             return false;
         int i = 0;
-        while (i < n && tag(i) != id)
+        while (i <= parameterCount && tag(i) != id)
             ++i;
-        if (i == n || seen[i])
+        if (i > parameterCount || seen[i])
+            return false;
+        if (i >= count && i < parameterCount && (version == 1 || (!extras[i - count].level && v != 0 && v != 1)))
             return false;
         seen[i] = true;
         s[i] = v;
@@ -137,7 +149,7 @@ public:
             return kInvalidArgument;
         const auto result = EditController::setParamNormalized(id, value);
         if (result == kResultOk && id != 0)
-            for (int i = 0; i < count; ++i)
+            for (int i = 0; i < parameterCount; ++i)
                 if (tags[i] == id) {
                     for (auto panel : panels)
                         send(panel, i);
@@ -166,6 +178,28 @@ public:
         bypass->appendString(STR16("Off"));
         bypass->appendString(STR16("On"));
         parameters.addParameter(bypass);
+        // Keep the original host enumeration, including the sole kIsBypass.
+        for (int i = count; i < parameterCount; ++i) {
+            const auto &extra = extras[i - count];
+            if (extra.level) {
+                // Same linear gain interval as band.level in SCMixer portable-values.js.
+                String128 title{};
+                UString(title, 128).fromAscii(("Branch " + std::to_string(extra.number) + " gain").c_str());
+                parameters.addParameter(new RangeParameter(title, tags[i], nullptr, 0., 4., initial(i) * 4.));
+                continue;
+            }
+            ParameterInfo info{};
+            info.id = tags[i];
+            info.defaultNormalizedValue = initial(i);
+            info.stepCount = -1; // appendString increments it for each choice
+            info.flags = ParameterInfo::kCanAutomate | ParameterInfo::kIsList;
+            const auto title = std::to_string(extras[i - count].number) + " Stage bypass";
+            UString(info.title, 128).fromAscii(title.c_str());
+            auto *stage = new StringListParameter(info);
+            stage->appendString(STR16("Active"));
+            stage->appendString(STR16("Bypassed"));
+            parameters.addParameter(stage);
+        }
         return kResultOk;
     }
     tresult PLUGIN_API setComponentState(IBStream *stream) override
@@ -173,7 +207,7 @@ public:
         State s;
         if (!readState(stream, s))
             return kResultFalse;
-        for (int i = 0; i <= count; ++i)
+        for (int i = 0; i <= parameterCount; ++i)
             setParamNormalized(tag(i), s[i]);
         return kResultOk;
     }
@@ -198,14 +232,14 @@ class Processor final : public AudioEffect
 #endif
     graph::Values values;
     std::unique_ptr<graph::Executor> executor;
-    std::array<std::atomic<double>, count + 1> state{};
+    std::array<std::atomic<double>, parameterCount + 1> state{};
     struct Automation
     {
         IParamValueQueue *queue;
         int parameter;
         int32 point;
     };
-    std::array<Automation, count + 1> automation{};
+    std::array<Automation, parameterCount + 1> automation{};
     void apply(int i, double v)
     {
         if (!std::isfinite(v))
@@ -216,6 +250,11 @@ class Processor final : public AudioEffect
             if (c.boolean)
                 v = v >= 0.5;
             values.at(c.value).store(float(c.min + v * (c.max - c.min)), std::memory_order_relaxed);
+        } else if (i < parameterCount) {
+            const auto &extra = extras[i - count];
+            if (!extra.level)
+                v = v >= .5;
+            values.at(extra.value).store(float(extra.level ? v * 4. : v), std::memory_order_relaxed);
         }
         state[i].store(v, std::memory_order_relaxed);
     }
@@ -253,7 +292,7 @@ public:
     {
         setControllerClass(FUID::fromTUID(ControllerUid));
         processContextRequirements.needTempo().needProjectTimeMusic();
-        for (int i = 0; i <= count; ++i)
+        for (int i = 0; i <= parameterCount; ++i)
             apply(i, initial(i));
     }
     static FUnknown *create(void *) { return static_cast<IAudioProcessor *>(new Processor); }
@@ -308,7 +347,7 @@ public:
         State s;
         if (!readState(stream, s))
             return kResultFalse;
-        for (int i = 0; i <= count; ++i)
+        for (int i = 0; i <= parameterCount; ++i)
             apply(i, s[i]);
         return kResultOk;
     }
@@ -317,9 +356,9 @@ public:
         if (!stream)
             return kResultFalse;
         IBStreamer io(stream, kLittleEndian);
-        if (!io.writeInt32(1) || !io.writeInt32(count + 1))
+        if (!io.writeInt32(stateVersion) || !io.writeInt32(parameterCount + 1))
             return kResultFalse;
-        for (int i = 0; i <= count; ++i)
+        for (int i = 0; i <= parameterCount; ++i)
             if (!io.writeInt32u(tag(i)) || !io.writeDouble(state[i].load()))
                 return kResultFalse;
         return kResultOk;
@@ -344,9 +383,9 @@ public:
                 continue;
             const auto id = queue->getParameterId();
             int i = 0;
-            while (i <= count && tag(i) != id)
+            while (i <= parameterCount && tag(i) != id)
                 ++i;
-            if (i <= count && active <= count)
+            if (i <= parameterCount && active <= parameterCount)
                 automation[active++] = {queue, i, 0};
         }
         for (int start = 0;;) {
@@ -391,7 +430,7 @@ public:
                 transport[1] = float(phase - std::floor(phase));
                 transport[2] = 1;
             }
-            const bool bypassed = state[count].load() >= .5;
+            const bool bypassed = state[parameterCount].load() >= .5;
             if (bypassed) {
                 for (int c = 0; c < channels; ++c)
                     if (in[c] != out[c])

@@ -46,7 +46,11 @@ Une définition exportée suffit. Le dossier reprend exactement le nom du modèl
 
 Chaque vue VST3 héberge une surface SCMixer dans une fenêtre enfant de 900 × 600 pixels. Un processus Qt distinct par vue permet de garder les bibliothèques graphiques hors du processus audio. Un hôte qui interdit les processus enfants peut utiliser sa propre liste de paramètres. La cible Linux conserve l’éditeur générique.
 
-Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. L’état de contournement de chaque étage reste celui du modèle. Seul le contournement global est exposé par le plugin. Le voyant CLIP mémorise une crête d’échantillon ≥ 0 dBFS, même lorsque plusieurs observations arrivent ensemble. Il ne limite pas le signal. Les vumètres reçoivent les mesures de sortie et les points intermédiaires choisis dans la maquette. En contournement global, la sortie mesure le signal direct et les étages non exécutés reçoivent du silence.
+Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. Chaque traitement inséré dont l’état est modifiable dans la maquette dispose d’un interrupteur **Actif / Contourné**. Le DAW expose la commande correspondante sous `N Stage bypass`, où N identifie l’opération dans le graphe exporté. La valeur 0 active le traitement et 1 le contourne. Une commande figée dans l’atelier conserve l’état du modèle. Le bypass global de l’hôte reste indépendant. Les faders des branches parallèles utilisent les gains du sommateur (0 à 4, unité à 1). Chaque branche conserve son propre identifiant. Le voyant CLIP mémorise une crête d’échantillon ≥ 0 dBFS, même lorsque plusieurs observations arrivent ensemble. Il ne limite pas le signal. Les vumètres reçoivent les mesures de sortie et les points intermédiaires choisis dans la maquette. En contournement global, la sortie mesure le signal direct et les étages non exécutés reçoivent du silence.
+
+### Compatibilité des sessions
+
+Le générateur conserve les identifiants des paramètres existants et ajoute les interrupteurs après le bypass global. Chaque nouvel identifiant dépend de l’identifiant stable de l’étape. Les événements suivent les positions d’échantillons du DAW et le fondu de l’exécuteur Faust commun. Les états v1 restent lisibles avec le même circuit. À leur chargement, les interrupteurs reprennent les valeurs du modèle. Les états v2 contenant des interrupteurs nécessitent le nouveau plugin. Conserver un nouveau nom pour les circuits incompatibles, notamment si l’ensemble des commandes exposées change.
 
 ### Vérifications bloquantes de chaque fabrication Windows
 
@@ -55,6 +59,7 @@ Le [contrat Data Exchange de VST 3.7.9](https://github.com/steinbergmedia/vst3_p
 | Essai | Défaut recherché |
 | --- | --- |
 | `steinberg_validator` | Échec de la suite officielle sur le bundle produit |
+| `stage_bypass` | Automatisation des interrupteurs, rendu aux changements d’état, rappel v1 et v2 |
 | `host_render` | Écart de rendu, automation, état ou contournement |
 | `studio_bindings` | Commande sans liaison ou observation qui renvoie un geste |
 | `studio_window` | Perte de mesure via IMessage, geste incorrect ou échec de réouverture |
