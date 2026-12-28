@@ -86,6 +86,14 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          repository: timox/SCMixer
+          ref: 8fde477ce12355b14e0c15fb0e58e5928694e813
+          path: probes
+          sparse-checkout: experiments/qt-faust/Probe.h
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
           repository: vanderaalle/faustcollision
           ref: df1fc95e8ffc453b85e6a56276a56f494c8bd22e
           path: mixer/fc
@@ -126,7 +134,7 @@ jobs:
           node ../generator/test_contract.mjs "../vst/$env:MODEL_NAME/model.json"
           Pop-Location
           python generator/generate.py "$env:MODEL_NAME" --scmixer mixer --tools mixer/win-bench/tools.json --fc mixer/fc --out generated
-          cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated"
+          cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated" "-DPROBE_DIR=$pwd/probes/experiments/qt-faust"
           cmake --build build --config Release --parallel 2
           windeployqt --release --no-translations --no-compiler-runtime build/Release/Studio/StudioWindow.exe
           ctest --test-dir build -C Release --no-tests=error --verbose --output-log "$pwd/validator.txt"
@@ -148,8 +156,9 @@ jobs:
           Copy-Item generated/work/build/faust/*.dsp artifact
           Copy-Item mixer/experiments/qt-faust/portable/Graph*.h artifact
           Copy-Item mixer/experiments/qt-faust/portable/NativeBiquad.h artifact
+          Copy-Item probes/experiments/qt-faust/Probe.h artifact
           @{ editorSha256=(Get-FileHash $editor).Hash; binarySha256=$hash; modelSha256=(Get-FileHash artifact/model.json).Hash; builder=$env:GITHUB_SHA;
-             sdk=(git -C sdk rev-parse HEAD); sdkVersion='3.8.1'; mixer=(git -C mixer rev-parse HEAD);
+             sdk=(git -C sdk rev-parse HEAD); sdkVersion='3.8.1'; probe=(git -C probes rev-parse HEAD); mixer=(git -C mixer rev-parse HEAD);
              faustCollision=(git -C mixer/fc rev-parse HEAD); validator='passed'; faust='2.95.5' } |
              ConvertTo-Json | Set-Content artifact/provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

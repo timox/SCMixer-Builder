@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <vector>
 #include "Messages.h"
+#include <Probe.h>
 #include "MeterLink.h"
 #include "public.sdk/source/vst/utility/dataexchange.h"
 #include <map>
@@ -180,7 +181,7 @@ class Processor final : public AudioEffect
         config.userContextID = studio::context;
         return true;
     }};
-    std::atomic<bool> watching{false};
+    std::atomic<bool> watching{false}, restartMeters{false};
 #endif
     graph::Values values;
     std::unique_ptr<graph::Executor> executor;
@@ -225,9 +226,10 @@ public:
     {
         if (!message || !message->getMessageID())
             return kInvalidArgument;
-        if (!strcmp(message->getMessageID(), "studio.meters.on"))
+        if (!strcmp(message->getMessageID(), "studio.meters.on")) {
+            restartMeters.store(true);
             watching.store(true);
-        else if (!strcmp(message->getMessageID(), "studio.meters.off"))
+        } else if (!strcmp(message->getMessageID(), "studio.meters.off"))
             watching.store(false);
         else
             return AudioEffect::notify(message);
@@ -384,7 +386,9 @@ public:
             } else if (!executor->process(in, out, channels, length, transport))
                 return kResultFalse;
 #ifdef _WIN32
-            if (meters && watching.load(std::memory_order_relaxed)) {
+            if (meters && watching.load(std::memory_order_acquire)) {
+                if (restartMeters.load(std::memory_order_acquire) && restartMeters.exchange(false))
+                    meters->reset();
                 meters->capture(out, length, [&](int point, int side) {
                     return bypassed ? nullptr : executor->point(point, side);
                 }, [&](const studio::Frames &data) {

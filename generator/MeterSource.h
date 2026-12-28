@@ -7,7 +7,7 @@ class MeterSource
     struct Input {
         StereoProbe probe;
         float samples[2][64]{};
-        explicit Input(int width) : probe(width) {}
+        Input(int width, int rate) : probe(width, rate) {}
     };
     std::vector<Input> inputs;
     studio::Frames frames{};
@@ -16,9 +16,15 @@ public:
     explicit MeterSource(int rate) : interval(std::max(1, int(std::round(rate / (64. * 15)))))
     {
         inputs.reserve(1 + graph::pointCount);
-        inputs.emplace_back(channels);
+        inputs.emplace_back(channels, rate);
         for (auto width : graph::pointWidths)
-            inputs.emplace_back(width);
+            inputs.emplace_back(width, rate);
+    }
+    void reset()
+    {
+        filled = blocks = 0;
+        for (auto &input : inputs)
+            input.probe.reset();
     }
     template<class ReadPoint, class Publish>
     void capture(float *const *out, int length, ReadPoint read, Publish publish)

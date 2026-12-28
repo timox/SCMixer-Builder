@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "../Probe.h"
 #include "MeterConfig.h"
 #include <array>
 #include <cstring>

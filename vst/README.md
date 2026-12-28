@@ -42,7 +42,22 @@ Une définition exportée suffit. Le dossier reprend exactement le nom du modèl
 
 Chaque vue VST3 héberge une surface SCMixer dans une fenêtre enfant de 900 × 600 pixels. Un processus Qt distinct par vue permet de garder les bibliothèques graphiques hors du processus audio. Un hôte qui interdit les processus enfants peut utiliser sa propre liste de paramètres. La cible Linux conserve l’éditeur générique.
 
-Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. L’état de contournement de chaque étage reste celui du modèle. Seul le contournement global est exposé par le plugin. Les vumètres ne reçoivent pas de flux audio du processeur.
+Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. L’état de contournement de chaque étage reste celui du modèle. Seul le contournement global est exposé par le plugin. Les vumètres reçoivent les mesures de sortie et les points intermédiaires choisis dans la maquette. En contournement global, la sortie mesure le signal direct et les étages non exécutés reçoivent du silence.
+
+### Vérifications bloquantes de chaque fabrication Windows
+
+Le [contrat Data Exchange de VST 3.7.9](https://github.com/steinbergmedia/vst3_pluginterfaces/blob/master/vst/ivstdataexchange.h) sépare le traitement audio de la restitution graphique. Le processeur ouvre la file à l’activation et la ferme à la désactivation. Le contrôleur demande la remise des mesures sur le thread principal. En l’absence de cette API chez l’hôte, le SDK Steinberg assure le transport par IMessage. Une file pleine peut perdre une mesure graphique. Elle ne doit ni modifier le rendu ni faire attendre le processeur.
+
+| Essai | Défaut recherché |
+| --- | --- |
+| `steinberg_validator` | Échec de la suite officielle sur le bundle produit |
+| `host_render` | Écart de rendu, automation, état ou contournement |
+| `studio_bindings` | Commande sans liaison ou observation qui renvoie un geste |
+| `studio_window` | Perte de mesure via IMessage, geste incorrect ou échec de réouverture |
+| `studio_data_exchange` | Perte de mesure sur la file VST3 native |
+| `studio_meter_points` | Crête perdue entre blocs, mauvais canal, point ou retour au silence à 44,1, 48 et 96 kHz |
+
+Les deux essais de fenêtre vérifient la sortie effective du modèle puis un signal direct de crête 0,5 (−6,02 dBFS) après réouverture. Le rythme de publication est proche de 15 Hz. La sonde commune travaille par fenêtres de 64 échantillons, avec un historique de niveau de 400 ms arrondi au bloc le plus proche. Les coefficients des filtres suivent la fréquence de l’hôte. La révision de `Probe.h` figure dans la provenance, indépendamment de la révision du graphe des modèles historiques.
 
 Avant publication, ouvrir deux instances dans le DAW, modifier une commande sur la première, vérifier l’indépendance de la seconde, lire une automation, enregistrer puis rouvrir le projet et comparer les valeurs. Fermer puis rouvrir l’éditeur pendant la lecture. Vérifier la mise à l’échelle de l’écran utilisé.
 

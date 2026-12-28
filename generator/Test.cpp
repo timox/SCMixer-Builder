@@ -9,7 +9,64 @@
 #ifdef _WIN32
 #include "public.sdk/source/vst/hosting/hostclasses.h"
 
-static bool testMeters(Processor &processor, studio::MeterLink &link, bool bypass)
+// Expose the native VST 3.7.9 interface only on the second run. The first
+// run must exercise the SDK's IMessage delivery through the Windows loop.
+struct MeterHost final : HostApplication, IDataExchangeHandler
+{
+    bool native = false, pending = false;
+    IDataExchangeReceiver *target = nullptr;
+    alignas(32) studio::Frames data{};
+    tresult PLUGIN_API queryInterface(const TUID id, void **out) override
+    {
+        if (native && FUnknownPrivate::iidEqual(id, IDataExchangeHandler::iid)) {
+            *out = static_cast<IDataExchangeHandler *>(this);
+            addRef();
+            return kResultOk;
+        }
+        return HostApplication::queryInterface(id, out);
+    }
+    uint32 PLUGIN_API addRef() override { return HostApplication::addRef(); }
+    uint32 PLUGIN_API release() override { return HostApplication::release(); }
+    tresult PLUGIN_API openQueue(IAudioProcessor *, uint32 size, uint32, uint32 alignment,
+                                 DataExchangeUserContextID id, DataExchangeQueueID *queue) override
+    {
+        if (size != sizeof(data) || alignment > 32 || id != studio::context)
+            return kInvalidArgument;
+        TBool background = true;
+        target->queueOpened(id, size, background);
+        if (background)
+            return kResultFalse;
+        *queue = 1;
+        return kResultOk;
+    }
+    tresult PLUGIN_API closeQueue(DataExchangeQueueID) override
+    {
+        target->queueClosed(studio::context);
+        return kResultOk;
+    }
+    tresult PLUGIN_API lockBlock(DataExchangeQueueID, DataExchangeBlock *block) override
+    {
+        if (pending)
+            return kOutOfMemory;
+        *block = {&data, sizeof(data), 0};
+        return kResultOk;
+    }
+    tresult PLUGIN_API freeBlock(DataExchangeQueueID, DataExchangeBlockID, TBool send) override
+    {
+        pending = send;
+        return kResultOk;
+    }
+    void dispatch()
+    {
+        if (pending) {
+            DataExchangeBlock block{&data, sizeof(data), 0};
+            target->onDataExchangeBlocksReceived(studio::context, 1, &block, false);
+            pending = false;
+        }
+    }
+};
+
+static bool testMeters(MeterHost &app, Processor &processor, studio::MeterLink &link, bool bypass)
 {
     ProcessSetup setup{kRealtime, kSample32, 197, 48000.};
     if (processor.setupProcessing(setup) != kResultOk || processor.setActive(true) != kResultOk)
@@ -44,6 +101,7 @@ static bool testMeters(Processor &processor, studio::MeterLink &link, bool bypas
             for (int j = 0; j < data.numSamples; ++j)
                 peak = std::max(peak, std::abs(double(side[j])));
     }
+    app.dispatch();
     auto deadline = GetTickCount64() + 5000;
     while (!link.received() && GetTickCount64() < deadline) {
         MSG msg;
@@ -97,19 +155,25 @@ struct TestHost final : IComponentHandler
     tresult PLUGIN_API restartComponent(int32) override { return kNotImplemented; }
 };
 
-static int testWindow()
+static int testWindow(bool native)
 {
     auto parent = CreateWindowExW(0, L"STATIC", L"Host", WS_OVERLAPPEDWINDOW, 0, 0, 940, 660,
                                   nullptr, nullptr, nullptr, nullptr);
-    HostApplication app;
+    MeterHost app;
+    app.native = native;
+    auto *context = static_cast<IHostApplication *>(&app);
     Processor processor;
     TestHost host;
     Controller ctrl;
-    if (!parent || ctrl.initialize(&app) != kResultOk || ctrl.createView("other"))
+    if (!parent || ctrl.initialize(context) != kResultOk || ctrl.createView("other"))
         return 21;
-    if (processor.initialize(&app) != kResultOk || processor.connect(&ctrl) != kResultOk
+    if (processor.initialize(context) != kResultOk || processor.connect(&ctrl) != kResultOk
         || ctrl.connect(&processor) != kResultOk)
         return 29;
+    FUnknownPtr<IDataExchangeReceiver> receiver(static_cast<IEditController *>(&ctrl));
+    if (!receiver)
+        return 31;
+    app.target = receiver;
     ctrl.setComponentHandler(&host);
     ShowWindow(parent, SW_SHOW);
     auto *view = ctrl.createView(ViewType::kEditor);
@@ -130,7 +194,7 @@ static int testWindow()
         if (ctrl.panels.size() != 1 || !IsChild(parent, ctrl.panels.front()))
             return 24;
         host.calls.clear();
-        if (!testMeters(processor, *ctrl.displays.at(ctrl.panels.front()), pass == 1) || !host.calls.empty())
+        if (!testMeters(app, processor, *ctrl.displays.at(ctrl.panels.front()), pass == 1) || !host.calls.empty())
             return 30;
         if (count) {
             host.calls.clear();
@@ -168,7 +232,9 @@ int main(int argc, char **argv)
 {
 #ifdef _WIN32
     if (argc == 2 && !strcmp(argv[1], "--window"))
-        return testWindow();
+        return testWindow(false);
+    if (argc == 2 && !strcmp(argv[1], "--exchange"))
+        return testWindow(true);
 #endif
     Processor processor;
     if (processor.initialize(nullptr) != kResultOk)
