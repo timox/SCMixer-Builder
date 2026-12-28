@@ -57,7 +57,10 @@ jobs:
           # parameter domains differ. Inputs still cannot select a source.
           default_mixer = '376fbcb02154c5af1783109e5a412fd581691464'
           historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
-          model_mixer = {'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer}
+          model_mixer = {
+              'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
+              'LowEnd Extended': '2ec7450fb83b30c63753028942ea7996717efaf4',
+          }
           print('models=' + json.dumps([{'name': n, 'mixer_sha': model_mixer.get(n, default_mixer)} for n in names]))
           PY
   build:
