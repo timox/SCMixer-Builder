@@ -26,6 +26,34 @@ def uid(key):
     return ','.join('0x' + digest[i:i+8] for i in range(0, 32, 8))
 
 
+def host_parameters(graph, layout, tables):
+    """Keep legacy DSP keys. Each editable insert gets its own executor switch."""
+    keys = [tables['keys'][c['value']] for c in tables['controls']]
+    identities = keys.copy()
+    stages = []
+    constants = set(layout.get('interface', {}).get('constants', []))
+    slots = {tables['keys'][row['bypass']]: row['bypass']
+             for row in tables['ops'] if row['bypass'] >= 0}
+    for lane in graph['lanes']:
+        for index, op in enumerate(lane['ops']):
+            if not op.get('inserted') or op['family'] + '.active' in constants:
+                continue
+            key = f"{lane['id']}:{index}:@bypass"
+            if key not in slots or key in keys or not op.get('id'):
+                raise ValueError(f'Contournement sans liaison unique : {key}')
+            stages.append((slots[key], index + 1))
+            keys.append(key)
+            # The slot belongs to this build, but automation follows the stable step.
+            identities.append(f"step:{op['id']}:@bypass")
+    ids = []
+    for identity in identities:
+        tag = int(hashlib.sha256(identity.encode()).hexdigest()[:8], 16) & 0x7fffffff
+        if not tag or tag in ids:
+            raise ValueError(f'Collision ParamID {identity}')
+        ids.append(tag)
+    return keys, ids, stages
+
+
 def main():
     parser = argparse.ArgumentParser()
     for arg in ('scmixer', 'tools', 'fc', 'out'):
@@ -51,20 +79,16 @@ def main():
     (out / 'MeterConfig.h').write_text(
         f'namespace studio {{ inline constexpr int meterPoints = {len(points)}; }}\n')
     studio = {k: data[k] for k in ('graph', 'layout', 'modelName')}
-    studio['keys'] = [tables['keys'][c['value']] for c in tables['controls']]
+    studio['keys'], ids, stages = host_parameters(graph, data['layout'], tables)
     studio['eq'] = json.loads((args.scmixer / 'engine/src/contract/portable-eq.json').read_bytes())
     (out / 'studio.json').write_text(json.dumps(studio, allow_nan=False), encoding='utf8')
-    ids = []
-    for control in tables['controls']:
-        key = tables['keys'][control['value']]
-        tag = int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) & 0x7fffffff
-        if not tag or tag in ids:
-            raise ValueError(f'Collision ParamID {key}')
-        ids.append(tag)
+    rows = ','.join(f'{{{slot},{number}}}' for slot, number in stages)
     (out / 'Model.h').write_text(
         f'#define MODEL_NAME "{args.name}"\n'
         f'static DECLARE_UID(ProcessorUid,{uid(args.name + "/processor")});\n'
         f'static DECLARE_UID(ControllerUid,{uid(args.name + "/controller")});\n'
+        'struct StageSwitch { int value, number; };\n'
+        f'inline constexpr std::array<StageSwitch, {len(stages)}> stages = {{{{{rows}}}}};\n'
         'inline constexpr unsigned tags[] = {' + ','.join(map(str, ids or [0])) + '};\n')
     (out / 'config.cmake').write_text(
         f'set(MODEL "{args.name}")\nset(PORTABLE "{portable.as_posix()}")\n'

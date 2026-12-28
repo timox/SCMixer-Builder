@@ -21,13 +21,13 @@ class StudioView final : public EditorView
             view->panel = child;
             view->owner.panels.push_back(child);
             view->owner.displays.emplace(child, &view->link);
-            for (int i = 0; i < count; ++i)
+            for (int i = 0; i < parameterCount; ++i)
                 view->owner.send(child, i);
             if (view->owner.panels.size() == 1)
                 view->owner.sendMessageID("studio.meters.on");
             return 0;
         }
-        if (message == studio::edit && view->panel && w < WPARAM(count)) {
+        if (message == studio::edit && view->panel && w < WPARAM(parameterCount)) {
             const float plain = std::bit_cast<float>(uint32_t(l));
             if (!std::isfinite(plain))
                 return 0;
