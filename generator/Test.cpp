@@ -369,14 +369,28 @@ int main(int argc, char **argv)
                       << ", max error " << maxError << ", component state OK\n";
         // A separate published identity has wider normalized domains. Exercise
         // their exact endpoints via VST3 automation and prove no output ceiling.
-        if (std::strcmp(MODEL_NAME, "LowEnd Extended") == 0) {
+        const bool boostExtended = std::strcmp(MODEL_NAME, "LowEnd Boost Extended") == 0;
+        if (boostExtended || std::strcmp(MODEL_NAME, "LowEnd Extended") == 0) {
             ParameterChanges extreme(count + 1);
             extreme.addParameterData(0, index)->addPoint(0, 0, index);
             int found = 0;
             for (int i = 0; i < count; ++i) {
                 const auto &c = graph::controls[i];
                 const char *name = graph::values[c.value].control;
-                if (std::strcmp(name, "punch") == 0 || std::strcmp(name, "sustain") == 0) {
+                if (boostExtended) {
+                    const bool boost = std::strcmp(name, "Boost") == 0;
+                    const bool freq = std::strcmp(name, "Frequency") == 0;
+                    const bool focus = std::strcmp(name, "Focus") == 0;
+                    if (!(boost || freq || focus))
+                        continue;
+                    const double lo = boost ? 0 : (freq ? 20 : .5);
+                    const double hi = boost ? 36 : (freq ? 500 : 4);
+                    if (controller.normalizedParamToPlain(tags[i], 0) != lo ||
+                        controller.normalizedParamToPlain(tags[i], 1) != hi)
+                        return 10;
+                    extreme.addParameterData(tags[i], index)->addPoint(0, 1, index);
+                    ++found;
+                } else if (std::strcmp(name, "punch") == 0 || std::strcmp(name, "sustain") == 0) {
                     if (controller.normalizedParamToPlain(tags[i], 0) != -36 ||
                         controller.normalizedParamToPlain(tags[i], 1) != 36)
                         return 10;
@@ -398,14 +412,16 @@ int main(int argc, char **argv)
                     ++found;
                 }
             }
-            if (found != 6)
+            if (found != (boostExtended ? 3 : 6))
                 return 13;
-            double peak = 0;
+            double peak = 0, leftPeak = 0;
             d.inputParameterChanges = &extreme;
             for (int n = 0; n < 2 * rate; n += frames) {
                 for (int c = 0; c < channels; ++c)
                     for (int i = 0; i < frames; ++i)
-                        source[c][i] = float(0.1 * std::sin(2 * std::numbers::pi * 40 * (n + i) / rate));
+                        source[c][i] = float((boostExtended && c == 1 ? .4 : .1) *
+                                             std::sin(2 * std::numbers::pi * (boostExtended ? 500 : 40) *
+                                                      (n + i) / rate));
                 if (processor.process(d) != kResultOk)
                     return 14;
                 d.inputParameterChanges = nullptr;
@@ -415,11 +431,19 @@ int main(int argc, char **argv)
                             if (!std::isfinite(result[c][i]))
                                 return 15;
                             peak = std::max(peak, double(std::abs(result[c][i])));
+                            if (c == 0)
+                                leftPeak = std::max(leftPeak, double(std::abs(result[c][i])));
                         }
             }
-            std::cout << rate << " Hz, LowEnd Extended automated peak " << peak << "\n";
-            if (!(peak > 5))
-                return 16;
+            if (boostExtended) {
+                std::cout << rate << " Hz, LowEnd Boost Extended automated peaks " << leftPeak << ", " << peak << "\n";
+                if (!(leftPeak > 6.2 && leftPeak < 6.4 && peak > 24.9 && peak < 25.5))
+                    return 16;
+            } else {
+                std::cout << rate << " Hz, LowEnd Extended automated peak " << peak << "\n";
+                if (!(peak > 5))
+                    return 16;
+            }
         }
         controller.terminate();
         // Restore the state saved before the extra test; the next sample rate

@@ -55,7 +55,7 @@ jobs:
               folder(n)
           # Preserve the source revision of published models whose normalized
           # parameter domains differ. Inputs still cannot select a source.
-          default_mixer = '8fde477ce12355b14e0c15fb0e58e5928694e813'
+          default_mixer = '0b8bf50a84a56c831c1701df4c8fd605f2ba0bf7'
           historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
           model_mixer = {
               'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: timox/SCMixer
-          ref: 8fde477ce12355b14e0c15fb0e58e5928694e813
+          ref: 0b8bf50a84a56c831c1701df4c8fd605f2ba0bf7
           path: probes
           sparse-checkout: |
             /experiments/qt-faust/Probe.h

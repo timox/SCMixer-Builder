@@ -26,6 +26,10 @@ de traitement n'est ajouté dans Builder. Le test hôte vérifie les domaines
 publiés et le dépassement de 0 dBFS via l'automation aux trois fréquences,
 puis le Validator officiel est exécuté comme pour tout autre modèle.
 
+## LowEnd Boost Extended
+
+[LowEnd Boost Extended](LowEnd%20Boost%20Extended/model.json) reprend la même cloche Faust stéréo sans calcul de protection, depuis SC-DSP #13. Frequency 20–500 Hz, Boost 0–36 dB et Focus 0,5–4 ; valeurs initiales 80 Hz, +6 dB, Q 1,4. Aucun gain caché ni plafond de sortie : les crêtes flottantes peuvent dépasser 0 dBFS. Le voyant CLIP de la maquette avertit sur la sortie, sans changer le signal. Les trois modèles historiques gardent leurs identités et leurs révisions. Le banc hôte vérifie les domaines physiques et le gain maximal automatisé à 44,1/48/96 kHz, puis le Validator officiel est exécuté.
+
 ## Nommage
 
 Une définition exportée suffit. Le dossier reprend exactement le nom du modèle. Choisir un nom stable de 1 à 60 caractères, commençant par une lettre ou un chiffre ASCII. Les espaces internes, tirets et caractères de soulignement sont autorisés. Les noms de périphériques Windows sont réservés.
