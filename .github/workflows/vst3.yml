@@ -55,9 +55,12 @@ jobs:
               folder(n)
           # Preserve the source revision of published models whose normalized
           # parameter domains differ. Inputs still cannot select a source.
-          default_mixer = '2ec7450fb83b30c63753028942ea7996717efaf4'
+          default_mixer = '4e4b38165579de6d1ce64c5098b26c6d6e56b368'
           historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
-          model_mixer = {'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer}
+          model_mixer = {
+              'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
+              'LowEnd Extended': '2ec7450fb83b30c63753028942ea7996717efaf4',
+          }
           print('models=' + json.dumps([{'name': n, 'mixer_sha': model_mixer.get(n, default_mixer)} for n in names]))
           PY
   build:
