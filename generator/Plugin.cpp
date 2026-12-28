@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "public.sdk/source/vst/vstaudioeffect.h"
+#include "public.sdk/source/vst/vsteditcontroller.h"
+#include "public.sdk/source/main/pluginfactory_constexpr.h"
+#include "pluginterfaces/vst/ivstparameterchanges.h"
+#include "pluginterfaces/vst/ivstprocesscontext.h"
+#include "pluginterfaces/base/ustring.h"
+#include "base/source/fstreamer.h"
+#include <array>
+#include "Graph.h"
+#include "Model.h"
+
+using namespace Steinberg;
+using namespace Steinberg::Vst;
+namespace {
+constexpr int channels = graph::outputCount;
+constexpr bool aux = graph::inputCount == channels + 1;
+constexpr auto layout = channels == 1 ? SpeakerArr::kMono : SpeakerArr::kStereo;
+static_assert(graph::hostLane >= 0 && graph::portCount == 0 && (channels == 1 || channels == 2));
+static_assert(graph::inputCount == channels + int(aux));
+constexpr int count = graph::controlCount;
+using State = std::array<double, count + 1>;
+ParamID tag(int i)
+{
+    return i == count ? 0 : tags[i];
+}
+double initial(int i)
+{
+    if (i == count)
+        return 0;
+    const auto &c = graph::controls[i];
+    return std::clamp((double(graph::values[c.value].initial) - c.min) / (c.max - c.min), 0., 1.);
+}
+
+bool readState(IBStream *stream, State &s)
+{
+    if (!stream)
+        return false;
+    IBStreamer io(stream, kLittleEndian);
+    int32 version, n;
+    if (!io.readInt32(version) || version != 1 || !io.readInt32(n) || n != count + 1)
+        return false;
+    std::array<bool, count + 1> seen{};
+    for (int k = 0; k < n; ++k) {
+        uint32 id;
+        double v;
+        if (!io.readInt32u(id) || !io.readDouble(v) || !(v >= 0 && v <= 1))
+            return false;
+        int i = 0;
+        while (i < n && tag(i) != id)
+            ++i;
+        if (i == n || seen[i])
+            return false;
+        seen[i] = true;
+        s[i] = v;
+    }
+    return true;
+}
+
+class Controller final : public EditController
+{
+public:
+    static FUnknown *create(void *) { return static_cast<IEditController *>(new Controller); }
+    tresult PLUGIN_API initialize(FUnknown *host) override
+    {
+        auto r = EditController::initialize(host);
+        if (r != kResultOk)
+            return r;
+        for (int i = 0; i < count; ++i) {
+            const auto &c = graph::controls[i];
+            String128 title{}, unit{};
+            UString(title, 128).fromAscii((std::to_string(c.op + 1) + " " + graph::values[c.value].control).c_str());
+            UString(unit, 128).fromAscii(c.unit ? c.unit : "");
+            parameters.addParameter(new RangeParameter(title, tags[i], unit, c.min, c.max,
+                                                       c.min + initial(i) * (c.max - c.min), c.boolean ? 1 : 0));
+        }
+        auto *bypass
+            = new StringListParameter(STR16("Bypass"), 0, nullptr,
+                                      ParameterInfo::kCanAutomate | ParameterInfo::kIsBypass | ParameterInfo::kIsList);
+        bypass->appendString(STR16("Off"));
+        bypass->appendString(STR16("On"));
+        parameters.addParameter(bypass);
+        return kResultOk;
+    }
+    tresult PLUGIN_API setComponentState(IBStream *stream) override
+    {
+        State s;
+        if (!readState(stream, s))
+            return kResultFalse;
+        for (int i = 0; i <= count; ++i)
+            setParamNormalized(tag(i), s[i]);
+        return kResultOk;
+    }
+};
+
+class Processor final : public AudioEffect
+{
+    graph::Values values;
+    std::unique_ptr<graph::Executor> executor;
+    std::array<std::atomic<double>, count + 1> state{};
+    struct Automation
+    {
+        IParamValueQueue *queue;
+        int parameter;
+        int32 point;
+    };
+    std::array<Automation, count + 1> automation{};
+    void apply(int i, double v)
+    {
+        if (!std::isfinite(v))
+            return;
+        v = std::clamp(v, 0., 1.);
+        if (i < count) {
+            const auto &c = graph::controls[i];
+            if (c.boolean)
+                v = v >= 0.5;
+            values.at(c.value).store(float(c.min + v * (c.max - c.min)), std::memory_order_relaxed);
+        }
+        state[i].store(v, std::memory_order_relaxed);
+    }
+
+public:
+    Processor()
+    {
+        setControllerClass(FUID::fromTUID(ControllerUid));
+        processContextRequirements.needTempo().needProjectTimeMusic();
+        for (int i = 0; i <= count; ++i)
+            apply(i, initial(i));
+    }
+    static FUnknown *create(void *) { return static_cast<IAudioProcessor *>(new Processor); }
+    tresult PLUGIN_API initialize(FUnknown *host) override
+    {
+        auto r = AudioEffect::initialize(host);
+        if (r != kResultOk)
+            return r;
+        addAudioInput(STR16("Input"), layout);
+        if (aux)
+            addAudioInput(STR16("Sidechain"), SpeakerArr::kMono, kAux, 0);
+        addAudioOutput(STR16("Output"), layout);
+        return kResultOk;
+    }
+    tresult PLUGIN_API setBusArrangements(SpeakerArrangement *in, int32 ni, SpeakerArrangement *out, int32 no) override
+    {
+        if (!in || !out || ni != 1 + aux || no != 1 || in[0] != layout || out[0] != layout
+            || (aux && in[1] != SpeakerArr::kMono))
+            return kResultFalse;
+        return AudioEffect::setBusArrangements(in, ni, out, no);
+    }
+    tresult PLUGIN_API setupProcessing(ProcessSetup &setup) override
+    {
+        if (setup.symbolicSampleSize != kSample32 || !(setup.sampleRate >= 1 && setup.sampleRate <= INT32_MAX)
+            || std::floor(setup.sampleRate) != setup.sampleRate || setup.maxSamplesPerBlock < 1)
+            return kResultFalse;
+        return AudioEffect::setupProcessing(setup);
+    }
+    tresult PLUGIN_API setActive(TBool on) override
+    {
+        try {
+            if (on)
+                executor = std::make_unique<graph::Executor>(values, int(processSetup.sampleRate));
+            else
+                executor.reset();
+        } catch (...) {
+            return kResultFalse;
+        }
+        return AudioEffect::setActive(on);
+    }
+    tresult PLUGIN_API setState(IBStream *stream) override
+    {
+        State s;
+        if (!readState(stream, s))
+            return kResultFalse;
+        for (int i = 0; i <= count; ++i)
+            apply(i, s[i]);
+        return kResultOk;
+    }
+    tresult PLUGIN_API getState(IBStream *stream) override
+    {
+        if (!stream)
+            return kResultFalse;
+        IBStreamer io(stream, kLittleEndian);
+        if (!io.writeInt32(1) || !io.writeInt32(count + 1))
+            return kResultFalse;
+        for (int i = 0; i <= count; ++i)
+            if (!io.writeInt32u(tag(i)) || !io.writeDouble(state[i].load()))
+                return kResultFalse;
+        return kResultOk;
+    }
+    uint32 PLUGIN_API getTailSamples() override { return kInfiniteTail; }
+    tresult PLUGIN_API process(ProcessData &d) override
+    {
+        if (d.numSamples < 0 || d.numSamples > processSetup.maxSamplesPerBlock || d.symbolicSampleSize != kSample32)
+            return kResultFalse;
+        const bool flush = !d.numSamples || !d.numInputs || !d.numOutputs;
+        if (!flush
+            && (!executor || !d.inputs || !d.outputs || d.inputs[0].numChannels != channels
+                || d.outputs[0].numChannels != channels || !d.inputs[0].channelBuffers32
+                || !d.outputs[0].channelBuffers32))
+            return kResultFalse;
+        // Split at host automation offsets as well as the graph's internal block boundary.
+        auto changes = d.inputParameterChanges;
+        int active = 0;
+        for (int q = 0; changes && q < changes->getParameterCount(); ++q) {
+            auto *queue = changes->getParameterData(q);
+            if (!queue)
+                continue;
+            const auto id = queue->getParameterId();
+            int i = 0;
+            while (i <= count && tag(i) != id)
+                ++i;
+            if (i <= count && active <= count)
+                automation[active++] = {queue, i, 0};
+        }
+        for (int start = 0;;) {
+            int length = std::min(graph::Frames, d.numSamples - start);
+            for (int q = 0; q < active; ++q) {
+                auto &[queue, i, p] = automation[q];
+                for (; p < queue->getPointCount(); ++p) {
+                    int32 pos;
+                    double v;
+                    if (queue->getPoint(p, pos, v) != kResultOk)
+                        continue;
+                    if (!flush && pos > start) {
+                        length = std::min(length, pos - start);
+                        break;
+                    }
+                    if (flush || pos == start)
+                        apply(i, v);
+                }
+            }
+            if (flush)
+                return kResultOk;
+            float *in[graph::inputCount]{};
+            float *out[channels]{};
+            for (int c = 0; c < channels; ++c) {
+                if (!d.inputs[0].channelBuffers32[c] || !d.outputs[0].channelBuffers32[c])
+                    return kResultFalse;
+                in[c] = d.inputs[0].channelBuffers32[c] + start;
+                out[c] = d.outputs[0].channelBuffers32[c] + start;
+            }
+            if constexpr (aux) {
+                if (d.numInputs > 1 && audioInputs.at(1)->isActive() && d.inputs[1].numChannels == 1
+                    && !(d.inputs[1].silenceFlags & 1) && d.inputs[1].channelBuffers32
+                    && d.inputs[1].channelBuffers32[0])
+                    in[channels] = d.inputs[1].channelBuffers32[0] + start;
+            }
+            float transport[3] = {0, 0, 0};
+            const auto *ctx = d.processContext;
+            if (ctx && (ctx->state & ProcessContext::kTempoValid) && ctx->tempo > 0 && std::isfinite(ctx->tempo))
+                transport[0] = float(ctx->tempo);
+            if (ctx && (ctx->state & ProcessContext::kProjectTimeMusicValid) && std::isfinite(ctx->projectTimeMusic)) {
+                double phase = (ctx->projectTimeMusic + start * transport[0] / (60. * processSetup.sampleRate)) / 4;
+                transport[1] = float(phase - std::floor(phase));
+                transport[2] = 1;
+            }
+            if (state[count].load() >= .5) {
+                for (int c = 0; c < channels; ++c)
+                    if (in[c] != out[c])
+                        std::copy_n(in[c], length, out[c]);
+            } else if (!executor->process(in, out, channels, length, transport))
+                return kResultFalse;
+            d.outputs[0].silenceFlags = 0;
+            start += length;
+            if (start == d.numSamples)
+                return kResultOk;
+        }
+    }
+};
+} // namespace
+#ifndef STUDIO_TEST
+BEGIN_FACTORY_DEF("SCMixer", "https://github.com/timox/SCMixer", "", 2)
+DEF_CLASS(ProcessorUid, PClassInfo::kManyInstances, kVstAudioEffectClass, MODEL_NAME, kDistributable, "Fx", "1.0.0",
+          kVstVersionString, Processor::create, nullptr)
+DEF_CLASS(ControllerUid, PClassInfo::kManyInstances, kVstComponentControllerClass, MODEL_NAME " Controller", 0, "",
+          "1.0.0", kVstVersionString, Controller::create, nullptr)
+END_FACTORY
+#endif
