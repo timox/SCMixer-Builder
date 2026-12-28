@@ -33,11 +33,19 @@ Le test automatique ne vérifie pas votre interface audio physique. Commencez à
 
 ## MIDI, OSC, fichiers audio et maquettes à onglets
 
-MIDI et OSC commandent le moteur Faust sans changer de moteur audio. La lecture de fichiers audio n'est pas encore prise en charge par le graphe Faust du banc. Dans un dépôt privé, chaque ZIP conservé compte dans le quota de stockage GitHub Actions, y compris pour un lot.
+MIDI et OSC commandent le moteur Faust sans changer de moteur audio. Les lecteurs de fichiers sont exécutés par le composant FAUST commun. Le lecteur Link Audio du Studio réutilise ce lecteur et Signalsmith ; le générateur SCMixer prépare uniquement ses dépendances épinglées nécessaires. Dans un dépôt privé, chaque ZIP conservé compte dans le quota de stockage GitHub Actions, y compris pour un lot.
 
 L’option **Se présenter comme un périphérique MIDI** ajoute un dossier `midi/` à garder lui aussi à côté de l’EXE. Elle demande Windows 11 avec Windows MIDI Services sur l’ordinateur qui joue. Un fichier audio se choisit dans le portable : il n’est ni envoyé à la compilation ni placé dans le ZIP.
 
 La compilation accepte aussi les commandes Mix et Volume de sortie placées sur un onglet. Pour profiter de l’optimisation des bandes traitées par paires, recompilez votre export existant.
+
+## Lecteur de fichiers Link Audio
+
+Configurer une source fichier Link dans SCMixer puis placer sa brique dans la bibliothèque du Design Studio. Le modèle envoyé à Builder conserve ce choix ; le fichier audio reste choisi sur le poste qui joue et n’est pas envoyé au workflow.
+
+Le portable utilise une session Link partagée et démarre en Follower. Publier l’audio et publier une grille corrigée sont des actions explicites ; choisir Leader seul n’impose pas le tempo. Les commandes de lecture et d’arrêt Link agissent sur la session partagée. La grille se règle manuellement dans FAUST et peut être figée ; aucune détection automatique ni correction continue de phase n’est annoncée.
+
+Le procédé reste celui de SCMixer : Builder sélectionne une révision exacte puis appelle son générateur. Le ZIP contient les notices et la provenance des dépendances effectivement compilées. Les copies privées anciennes doivent reprendre le workflow compatible ; aucun repli sur un autre lecteur ou moteur n’est effectué.
 
 ## Créer son dépôt privé
 
