@@ -6,8 +6,50 @@
 #include <iostream>
 #include <numbers>
 
-int main()
+#ifdef _WIN32
+static int testWindow()
 {
+    auto parent = CreateWindowExW(0, L"STATIC", L"Host", WS_OVERLAPPEDWINDOW, 0, 0, 940, 660,
+                                  nullptr, nullptr, nullptr, nullptr);
+    Controller ctrl;
+    if (!parent || ctrl.initialize(nullptr) != kResultOk || ctrl.createView("other"))
+        return 21;
+    ShowWindow(parent, SW_SHOW);
+    auto *view = ctrl.createView(ViewType::kEditor);
+    if (!view || view->attached(parent, "other") == kResultOk)
+        return 22;
+    for (int pass = 0; pass < 2; ++pass) {
+        if (view->attached(parent, kPlatformTypeHWND) != kResultOk)
+            return 23;
+        const auto deadline = GetTickCount64() + 15000;
+        while (ctrl.panels.empty() && GetTickCount64() < deadline) {
+            MSG msg;
+            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 20, QS_ALLINPUT);
+        }
+        if (ctrl.panels.size() != 1 || !IsChild(parent, ctrl.panels.front()))
+            return 24;
+        if (count && ctrl.setParamNormalized(tags[0], .75) != kResultOk)
+            return 25;
+        if (view->removed() != kResultOk || !ctrl.panels.empty())
+            return 26;
+    }
+    view->release();
+    ctrl.terminate();
+    DestroyWindow(parent);
+    return 0;
+}
+#endif
+
+int main(int argc, char **argv)
+{
+#ifdef _WIN32
+    if (argc == 2 && !strcmp(argv[1], "--window"))
+        return testWindow();
+#endif
     Processor processor;
     if (processor.initialize(nullptr) != kResultOk)
         return 1;
