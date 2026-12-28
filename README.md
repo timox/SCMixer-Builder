@@ -4,9 +4,9 @@ Compilez une application audio autonome Windows x64 à partir d’un modèle [SC
 
 **Ce dépôt modèle est public.** Les utilisateurs GitHub connectés peuvent télécharger ses artefacts, y compris les réglages, la maquette et les sources. Créez une copie privée avant de transmettre un modèle confidentiel.
 
-## Effets VST3 expérimentaux
+## Effets VST3 du studio
 
-Les effets destinés aux DAW sont séparés des portables : voir [vst/](vst/README.md) et le [workflow VST3 Windows x64](.github/workflows/vst3.yml). Seuls les effets explicitement inscrits sont construits ; le premier est Mix3 Warm Channel.
+Le [workflow VST3 Windows x64](.github/workflows/vst3.yml) fabrique les effets depuis les définitions `vst/<nom>/model.json`. Voir le [guide du studio](vst/README.md) et [l’exemple LowEnd](vst/LowEnd/model.json).
 
 ## Compiler depuis un dossier
 

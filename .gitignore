@@ -2,6 +2,9 @@
 github.json
 .env
 .env.*
+
+/generated/
+/build/
 # Sorties de compilation
 *.exe
 *.dll

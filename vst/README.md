@@ -1,11 +1,33 @@
-# VST3 · bibliothèque restreinte
+# Fabriquer un effet VST3 depuis le studio SCMixer
 
-Les VST3 sont des effets DAW et ne sont pas des portables SCMixer.
-Chaque entrée possède un dossier indépendant, par exemple `vst/mix3-warm-channel/`.
-Seuls les modèles explicitement qualifiés et inscrits dans le workflow VST3 sont compilables ; pas de lecteur de fichier, source, routeur matériel, console Master/Cue ou hébergement de VST3.
+Une définition exportée suffit. [LowEnd](LowEnd/model.json) est un exemple stéréo avec le profil Tight Kick. Le dossier reprend exactement le nom du modèle. Choisir un nom stable de 1 à 60 caractères, commençant par une lettre ou un chiffre ASCII. Les espaces internes, tirets et caractères de soulignement sont autorisés. Les noms de périphériques Windows sont réservés.
 
-| Dossier | Source | État |
-|---|---|---|
-| [mix3-warm-channel](mix3-warm-channel/README.md) | SC-DSP Mix3 WarmChannel | expérimental Windows x64 |
+## Depuis le studio
 
-Le [workflow VST3](../.github/workflows/vst3.yml) est indépendant de `portable.yml`. Il construit les effets autorisés et conserve leurs bundles en artefacts, sans publication automatique. Une nouvelle cible doit déclarer sa source DSP figée, sa correspondance de paramètres, sa propre identité VST3 et ses tests.
+1. Dans Presets, choisir VST3, la largeur du bus et les effets compatibles. Créer le modèle, ouvrir le studio et enregistrer la maquette.
+2. Dans Exporter, vérifier le dépôt et la branche. Pour conserver un modèle confidentiel, utiliser une copie privée. Le jeton du studio doit pouvoir lancer les Actions.
+3. Choisir **Déposer ou mettre à jour le modèle et compiler le VST3**. La définition est transmise par la même compression que les portables. La limite du studio est de 60 000 caractères compressés et encodés. Builder limite la décompression à 8 Mio.
+4. Suivre la demande dans les Actions du dépôt. Le job de fabrication ne peut que lire le dépôt. Après validation, le job de sauvegarde écrit uniquement `vst/<nom>/model.json` avec le jeton du workflow. Une branche protégée ou modifiée entre-temps peut refuser le dépôt. Aucun push forcé. Vérifier le résultat des deux jobs.
+5. Extraire le dossier complet `<nom>.vst3` de l’artefact Windows x64 dans le dossier VST3 de l’hôte et relancer son analyse. Le plugin utilise l’éditeur générique de l’hôte. La maquette est conservée dans le JSON, ses valeurs figées sont appliquées au graphe.
+
+## Depuis un fichier
+
+Exporter le JSON avec une version du studio qui inclut `hostContent`. Pour une ancienne définition, rouvrir le modèle source et refaire l’export. Ajouter le fichier dans `vst/<nom>/model.json`. Un push touchant ces fichiers vérifie les modèles du dépôt. Pour recompiler un seul modèle, lancer [Studio VST3 Windows x64](../.github/workflows/vst3.yml) avec le nom exact du dossier et laisser les autres champs vides. Aucun commit dans ce cas.
+
+Le générateur vérifie le contrat HostContent, le catalogue, les valeurs et la maquette. Il recalcule le graphe avec la révision SCMixer épinglée et exige sa correspondance avec celui du fichier. Les dépendances proviennent du workflow. Le modèle ne sélectionne aucun dépôt source. La cible VST3 utilise le graphe Faust commun, le SDK Steinberg, les bus hôte mono ou stéréo et, si demandé, une entrée auxiliaire mono. Le nom détermine les identités VST3, la clé de chaque réglage détermine son ParamID. Utiliser un nouveau nom pour un circuit incompatible avec les anciennes sessions.
+
+Le processeur annonce le format float32. Il refuse les fréquences fractionnaires car l’interface Faust attend un entier. L’automation applique les valeurs aux offsets fournis. Le test de rendu compare les sorties à la référence commune à 44,1, 48 et 96 kHz et vérifie le bypass et le rappel d’état. Le Validator du SDK vérifie le bundle final. L’artefact contient le rapport, les empreintes et le modèle. La validation en DAW reste distincte.
+
+## Essai local sous Linux
+
+Utiliser les révisions SDK (avec sous-modules), SCMixer et FaustCollision du workflow. Installer les dépendances du moteur avec npm ci dans engine. Fournir tools.json au format de windows.py avec les chemins absolus sclang, faust, include et lib. Depuis la racine Builder, dans un répertoire de génération neuf, exécuter les commandes suivantes.
+
+```sh
+python3 generator/test_stage.py
+python3 generator/generate.py LowEnd --scmixer ../SCMixer --fc ../fc --tools tools.json --out generated
+cmake -S generator -B build -DGENERATED="$PWD/generated" -DSDK="$PWD/../vst3sdk" -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+ctest --test-dir build --no-tests=error --verbose --output-log validator.txt
+```
+
+Le [prototype historique Warm Channel](mix3-warm-channel/README.md) garde son [workflow JUCE séparé](../.github/workflows/warm-channel.yml).
