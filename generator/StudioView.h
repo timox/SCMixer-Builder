@@ -6,6 +6,7 @@ class StudioView final : public EditorView
     HANDLE job = nullptr;
     DWORD pid = 0;
     Controller &owner;
+    studio::MeterLink link;
     static LRESULT CALLBACK receive(HWND hwnd, UINT message, WPARAM w, LPARAM l)
     {
         auto *view = reinterpret_cast<StudioView *>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
@@ -19,8 +20,11 @@ class StudioView final : public EditorView
                 return 0;
             view->panel = child;
             view->owner.panels.push_back(child);
+            view->owner.displays.emplace(child, &view->link);
             for (int i = 0; i < count; ++i)
                 view->owner.send(child, i);
+            if (view->owner.panels.size() == 1)
+                view->owner.sendMessageID("studio.meters.on");
             return 0;
         }
         if (message == studio::edit && view->panel && w < WPARAM(count)) {
@@ -51,9 +55,14 @@ class StudioView final : public EditorView
 
     void closePanel()
     {
-        if (panel)
+        bool stop = false;
+        if (panel) {
+            owner.displays.erase(panel);
             std::erase(owner.panels, panel);
-        panel = nullptr;
+            panel = nullptr;
+            stop = owner.panels.empty();
+        }
+        link.close();
         if (job)
             CloseHandle(job); // KILL_ON_JOB_CLOSE also covers teardown before ready.
         job = nullptr;
@@ -62,6 +71,8 @@ class StudioView final : public EditorView
             DestroyWindow(bridge);
         }
         bridge = nullptr;
+        if (stop)
+            owner.sendMessageID("studio.meters.off");
     }
 
     bool launch(HWND parent)
@@ -74,7 +85,7 @@ class StudioView final : public EditorView
         const auto exe = dir / L"StudioWindow.exe";
         bridge = CreateWindowExW(0, L"STATIC", L"SCMixer Studio", WS_VISIBLE | WS_CHILD | WS_CLIPCHILDREN,
                                  0, 0, rect.getWidth(), rect.getHeight(), parent, nullptr, nullptr, nullptr);
-        if (!bridge)
+        if (!bridge || !link.open(bridge, true))
             return false;
         SetWindowLongPtrW(bridge, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
         if (!SetWindowLongPtrW(bridge, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(receive)))

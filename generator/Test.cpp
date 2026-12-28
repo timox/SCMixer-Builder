@@ -7,6 +7,119 @@
 #include <numbers>
 
 #ifdef _WIN32
+#include "public.sdk/source/vst/hosting/hostclasses.h"
+
+// Expose the native VST 3.7.9 interface only on the second run. The first
+// run must exercise the SDK's IMessage delivery through the Windows loop.
+struct MeterHost final : HostApplication, IDataExchangeHandler
+{
+    bool native = false, pending = false;
+    IDataExchangeReceiver *target = nullptr;
+    alignas(32) studio::Frames data{};
+    tresult PLUGIN_API queryInterface(const TUID id, void **out) override
+    {
+        if (native && FUnknownPrivate::iidEqual(id, IDataExchangeHandler::iid)) {
+            *out = static_cast<IDataExchangeHandler *>(this);
+            addRef();
+            return kResultOk;
+        }
+        return HostApplication::queryInterface(id, out);
+    }
+    uint32 PLUGIN_API addRef() override { return HostApplication::addRef(); }
+    uint32 PLUGIN_API release() override { return HostApplication::release(); }
+    tresult PLUGIN_API openQueue(IAudioProcessor *, uint32 size, uint32, uint32 alignment,
+                                 DataExchangeUserContextID id, DataExchangeQueueID *queue) override
+    {
+        if (size != sizeof(data) || alignment > 32 || id != studio::context)
+            return kInvalidArgument;
+        TBool background = true;
+        target->queueOpened(id, size, background);
+        if (background)
+            return kResultFalse;
+        *queue = 1;
+        return kResultOk;
+    }
+    tresult PLUGIN_API closeQueue(DataExchangeQueueID) override
+    {
+        target->queueClosed(studio::context);
+        return kResultOk;
+    }
+    tresult PLUGIN_API lockBlock(DataExchangeQueueID, DataExchangeBlock *block) override
+    {
+        if (pending)
+            return kOutOfMemory;
+        *block = {&data, sizeof(data), 0};
+        return kResultOk;
+    }
+    tresult PLUGIN_API freeBlock(DataExchangeQueueID, DataExchangeBlockID, TBool send) override
+    {
+        pending = send;
+        return kResultOk;
+    }
+    void dispatch()
+    {
+        if (pending) {
+            auto quiet = data;
+            quiet[0].peak = quiet[0].truePeak = 0.;
+            DataExchangeBlock blocks[]{{&data, sizeof(data), 0}, {&quiet, sizeof(quiet), 1}};
+            target->onDataExchangeBlocksReceived(studio::context, 2, blocks, false);
+            pending = false;
+        }
+    }
+};
+
+static bool testMeters(MeterHost &app, Processor &processor, studio::MeterLink &link, bool bypass)
+{
+    ProcessSetup setup{kRealtime, kSample32, 197, 48000.};
+    if (processor.setupProcessing(setup) != kResultOk || processor.setActive(true) != kResultOk)
+        return false;
+    processor.setProcessing(true);
+    float samples[channels][197]{}, result[channels][197]{};
+    float *in[channels], *out[channels];
+    for (int i = 0; i < channels; ++i) {
+        in[i] = samples[i];
+        out[i] = result[i];
+        for (int j = 0; j < 197; ++j)
+            samples[i][j] = (j % 2 ? .5f : -.5f) / (i + 1);
+    }
+    AudioBusBuffers input{}, output{};
+    input.numChannels = output.numChannels = channels;
+    input.channelBuffers32 = in;
+    output.channelBuffers32 = out;
+    ParameterChanges automation(1);
+    int32 index;
+    automation.addParameterData(0, index)->addPoint(0, bypass ? 1. : 0., index);
+    ProcessData data;
+    data.numInputs = data.numOutputs = 1;
+    data.inputs = &input;
+    data.outputs = &output;
+    data.inputParameterChanges = &automation;
+    double peak = 0;
+    for (int n = 0; n < 3200; n += data.numSamples) {
+        data.numSamples = std::min(197, 3200 - n);
+        if (processor.process(data) != kResultOk)
+            return false;
+        for (auto &side : result)
+            for (int j = 0; j < data.numSamples; ++j)
+                peak = std::max(peak, std::abs(double(side[j])));
+    }
+    app.dispatch();
+    auto deadline = GetTickCount64() + 5000;
+    while (!link.received() && GetTickCount64() < deadline) {
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT);
+    }
+    processor.setProcessing(false);
+    processor.setActive(false);
+    std::cout << "Meter " << (bypass ? "bypass" : "effect") << " output=" << peak
+              << " Qt=" << link.lastPeak() << " frames=" << link.received() << std::endl;
+    return link.received() == 1 && link.lastPeak() == peak && (!bypass || peak == .5);
+}
+
 struct TestHost final : IComponentHandler
 {
     std::string calls;
@@ -44,14 +157,25 @@ struct TestHost final : IComponentHandler
     tresult PLUGIN_API restartComponent(int32) override { return kNotImplemented; }
 };
 
-static int testWindow()
+static int testWindow(bool native)
 {
     auto parent = CreateWindowExW(0, L"STATIC", L"Host", WS_OVERLAPPEDWINDOW, 0, 0, 940, 660,
                                   nullptr, nullptr, nullptr, nullptr);
+    MeterHost app;
+    app.native = native;
+    auto *context = static_cast<IHostApplication *>(&app);
+    Processor processor;
     TestHost host;
     Controller ctrl;
-    if (!parent || ctrl.initialize(nullptr) != kResultOk || ctrl.createView("other"))
+    if (!parent || ctrl.initialize(context) != kResultOk || ctrl.createView("other"))
         return 21;
+    if (processor.initialize(context) != kResultOk || processor.connect(&ctrl) != kResultOk
+        || ctrl.connect(&processor) != kResultOk)
+        return 29;
+    FUnknownPtr<IDataExchangeReceiver> receiver(static_cast<IEditController *>(&ctrl));
+    if (!receiver)
+        return 31;
+    app.target = receiver;
     ctrl.setComponentHandler(&host);
     ShowWindow(parent, SW_SHOW);
     auto *view = ctrl.createView(ViewType::kEditor);
@@ -71,6 +195,9 @@ static int testWindow()
         }
         if (ctrl.panels.size() != 1 || !IsChild(parent, ctrl.panels.front()))
             return 24;
+        host.calls.clear();
+        if (!testMeters(app, processor, *ctrl.displays.at(ctrl.panels.front()), pass == 1) || !host.calls.empty())
+            return 30;
         if (count) {
             host.calls.clear();
             if (ctrl.setParamNormalized(tags[0], .75) != kResultOk || !host.calls.empty())
@@ -94,6 +221,9 @@ static int testWindow()
     }
     if (view)
         view->release();
+    ctrl.disconnect(&processor);
+    processor.disconnect(&ctrl);
+    processor.terminate();
     ctrl.terminate();
     DestroyWindow(parent);
     return 0;
@@ -104,7 +234,9 @@ int main(int argc, char **argv)
 {
 #ifdef _WIN32
     if (argc == 2 && !strcmp(argv[1], "--window"))
-        return testWindow();
+        return testWindow(false);
+    if (argc == 2 && !strcmp(argv[1], "--exchange"))
+        return testWindow(true);
 #endif
     Processor processor;
     if (processor.initialize(nullptr) != kResultOk)

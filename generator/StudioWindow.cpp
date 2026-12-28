@@ -4,6 +4,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include "Messages.h"
+#include "MeterLink.h"
 #endif
 
 namespace {
@@ -26,9 +27,42 @@ class Panel final : public QWidget
     std::unique_ptr<Mixer::Surface> surface;
 #ifdef _WIN32
     HWND bridge = nullptr;
+    studio::MeterLink link;
+    QTimer silence;
     bool nativeEvent(const QByteArray &, void *message, qintptr *result) override
     {
         const auto &m = *static_cast<MSG *>(message);
+        if (m.message == studio::levels) {
+            link.consume([&](const studio::Frames &frames) {
+                for (const auto &frame : frames)
+                    if (frame.channels < 1 || frame.channels > 2 || !std::isfinite(frame.peak))
+                        return false;
+                surface->feed(0, frames[0]);
+                for (int i = 0; i < studio::meterPoints; ++i)
+                    surface->feedPoint(i, frames[i + 1]);
+                auto *meter = surface->meter[0];
+                if (meter->channelCount() != frames[0].channels)
+                    return false;
+                if (meter->drawnAs() == Mixer::Meter::Peak) {
+                    if (meter->samplePeak() != frames[0].peak)
+                        return false;
+                } else if (meter->drawnAs() != Mixer::Meter::Signal) {
+                    for (int c = 0; c < frames[0].channels; ++c)
+                        if (meter->channelLevel(c) != frames[0].levels[c])
+                            return false;
+                }
+                silence.start(500);
+                return true;
+            });
+            *result = 0;
+            return true;
+        }
+        if (m.message == studio::resetLevels) {
+            silence.stop();
+            surface->resetMeters();
+            *result = 0;
+            return true;
+        }
         if (m.message == studio::update && m.wParam < WPARAM(keys.size())) {
             observe(int(m.wParam), std::bit_cast<float>(uint32_t(m.lParam)));
             *result = 0;
@@ -82,6 +116,22 @@ public:
 
     bool test()
     {
+        Mixer::Meter clip(Mixer::Colors{}, Mixer::Meter::styleOf("clip"));
+        if (clip.drawnAs() != Mixer::Meter::Clip)
+            return false;
+        surface->laneMeters[0].append(&clip);
+        StereoProbe::Frame observation{};
+        observation.truePeak = 1.25;
+        surface->feed(0, observation);
+        bool correct = clip.clipCount() == 0;
+        observation.peak = 1.;
+        surface->feed(0, observation);
+        surface->feed(0, StereoProbe::Frame{});
+        correct &= clip.clipCount() == 1;
+        surface->resetMeters();
+        surface->laneMeters[0].removeLast();
+        if (!correct || clip.clipCount() != 0)
+            return false;
         int edits = 0;
         surface->valuesEdited = [&](const QStringList &changed) { edits += changed.size(); };
         for (auto &binding : surface->controlBindings()) {
@@ -110,6 +160,10 @@ public:
     bool attach(QWindow *host)
     {
         bridge = HWND(host->winId());
+        if (!link.open(bridge, false))
+            return false;
+        silence.setSingleShot(true);
+        connect(&silence, &QTimer::timeout, surface.get(), &Mixer::Surface::resetMeters);
         setWindowFlags(Qt::FramelessWindowHint);
         winId();
         windowHandle()->setParent(host);
