@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: timox/SCMixer
-          ref: e40fd929ab2fa681d67a7d2e543d105cc38c38f1
+          ref: c09782b82336d3a55439cf3da9f3d4cae9ec289d
           path: mixer
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
