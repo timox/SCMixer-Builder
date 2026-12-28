@@ -100,11 +100,24 @@ public:
     {
         if (background || id != studio::context || !blocks || !n)
             return;
-        const auto &last = blocks[n - 1];
-        if (!last.data || last.size != sizeof(studio::Frames))
-            return;
+        // Preserve short peaks even when the host batches several observations.
+        // IMessage buffers need not have the alignment of a double.
+        studio::Frames latest{}, earlier{};
+        for (uint32 b = 0; b < n; ++b) {
+            if (!blocks[b].data || blocks[b].size != sizeof(latest))
+                return;
+            if (b)
+                earlier = latest;
+            std::memcpy(&latest, blocks[b].data, sizeof(latest));
+            if (b)
+                for (size_t i = 0; i < latest.size(); ++i) {
+                    latest[i].peak = std::max(latest[i].peak, earlier[i].peak);
+                    latest[i].truePeak = std::max(latest[i].truePeak, earlier[i].truePeak);
+                    latest[i].invalid = std::max(latest[i].invalid, earlier[i].invalid);
+                }
+        }
         for (auto [panel, link] : displays)
-            link->publish(panel, last.data);
+            link->publish(panel, &latest);
     }
     tresult PLUGIN_API notify(IMessage *message) override
     {

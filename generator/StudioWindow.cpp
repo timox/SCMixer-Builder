@@ -116,6 +116,22 @@ public:
 
     bool test()
     {
+        Mixer::Meter clip(Mixer::Colors{}, Mixer::Meter::styleOf("clip"));
+        if (clip.drawnAs() != Mixer::Meter::Clip)
+            return false;
+        surface->laneMeters[0].append(&clip);
+        StereoProbe::Frame observation{};
+        observation.truePeak = 1.25;
+        surface->feed(0, observation);
+        bool correct = clip.clipCount() == 0;
+        observation.peak = 1.;
+        surface->feed(0, observation);
+        surface->feed(0, StereoProbe::Frame{});
+        correct &= clip.clipCount() == 1;
+        surface->resetMeters();
+        surface->laneMeters[0].removeLast();
+        if (!correct || clip.clipCount() != 0)
+            return false;
         int edits = 0;
         surface->valuesEdited = [&](const QStringList &changed) { edits += changed.size(); };
         for (auto &binding : surface->controlBindings()) {

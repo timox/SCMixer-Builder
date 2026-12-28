@@ -42,7 +42,7 @@ Une définition exportée suffit. Le dossier reprend exactement le nom du modèl
 
 Chaque vue VST3 héberge une surface SCMixer dans une fenêtre enfant de 900 × 600 pixels. Un processus Qt distinct par vue permet de garder les bibliothèques graphiques hors du processus audio. Un hôte qui interdit les processus enfants peut utiliser sa propre liste de paramètres. La cible Linux conserve l’éditeur générique.
 
-Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. L’état de contournement de chaque étage reste celui du modèle. Seul le contournement global est exposé par le plugin. Les vumètres reçoivent les mesures de sortie et les points intermédiaires choisis dans la maquette. En contournement global, la sortie mesure le signal direct et les étages non exécutés reçoivent du silence.
+Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. L’état de contournement de chaque étage reste celui du modèle. Seul le contournement global est exposé par le plugin. Le voyant CLIP mémorise une crête d’échantillon ≥ 0 dBFS, même lorsque plusieurs observations arrivent ensemble. Il ne limite pas le signal. Les vumètres reçoivent les mesures de sortie et les points intermédiaires choisis dans la maquette. En contournement global, la sortie mesure le signal direct et les étages non exécutés reçoivent du silence.
 
 ### Vérifications bloquantes de chaque fabrication Windows
 

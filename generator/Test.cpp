@@ -59,8 +59,10 @@ struct MeterHost final : HostApplication, IDataExchangeHandler
     void dispatch()
     {
         if (pending) {
-            DataExchangeBlock block{&data, sizeof(data), 0};
-            target->onDataExchangeBlocksReceived(studio::context, 1, &block, false);
+            auto quiet = data;
+            quiet[0].peak = quiet[0].truePeak = 0.;
+            DataExchangeBlock blocks[]{{&data, sizeof(data), 0}, {&quiet, sizeof(quiet), 1}};
+            target->onDataExchangeBlocksReceived(studio::context, 2, blocks, false);
             pending = false;
         }
     }
