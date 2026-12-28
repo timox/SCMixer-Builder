@@ -6,6 +6,14 @@
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "pluginterfaces/base/ustring.h"
 #include "base/source/fstreamer.h"
+#ifdef _WIN32
+#include <windows.h>
+#include <bit>
+#include <filesystem>
+#include <vector>
+#include "Messages.h"
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+#endif
 #include <array>
 #include "Graph.h"
 #include "Model.h"
@@ -60,6 +68,29 @@ bool readState(IBStream *stream, State &s)
 class Controller final : public EditController
 {
 public:
+#ifdef _WIN32
+    std::vector<HWND> panels;
+    IPlugView *PLUGIN_API createView(FIDString name) override;
+    void send(HWND panel, int i)
+    {
+        const auto plain = float(normalizedParamToPlain(tags[i], getParamNormalized(tags[i])));
+        PostMessageW(panel, studio::update, i, std::bit_cast<uint32_t>(plain));
+    }
+    tresult PLUGIN_API setParamNormalized(ParamID id, ParamValue value) override
+    {
+        if (!std::isfinite(value))
+            return kInvalidArgument;
+        const auto result = EditController::setParamNormalized(id, value);
+        if (result == kResultOk && id != 0)
+            for (int i = 0; i < count; ++i)
+                if (tags[i] == id) {
+                    for (auto panel : panels)
+                        send(panel, i);
+                    break;
+                }
+        return result;
+    }
+#endif
     static FUnknown *create(void *) { return static_cast<IEditController *>(new Controller); }
     tresult PLUGIN_API initialize(FUnknown *host) override
     {
@@ -92,6 +123,10 @@ public:
         return kResultOk;
     }
 };
+
+#ifdef _WIN32
+#include "StudioView.h"
+#endif
 
 class Processor final : public AudioEffect
 {

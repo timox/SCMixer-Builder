@@ -6,8 +6,106 @@
 #include <iostream>
 #include <numbers>
 
-int main()
+#ifdef _WIN32
+struct TestHost final : IComponentHandler
 {
+    std::string calls;
+    double value = -1;
+    IPlugView *dismiss = nullptr;
+    tresult PLUGIN_API queryInterface(const TUID, void **out) override
+    {
+        *out = nullptr;
+        return kNoInterface;
+    }
+    uint32 PLUGIN_API addRef() override { return 1; }
+    uint32 PLUGIN_API release() override { return 1; }
+    tresult PLUGIN_API beginEdit(ParamID id) override
+    {
+        calls += id == tags[0] ? 'B' : '?';
+        if (dismiss) {
+            dismiss->removed();
+            dismiss->release();
+            dismiss = nullptr;
+            return kResultFalse;
+        }
+        return kResultOk;
+    }
+    tresult PLUGIN_API performEdit(ParamID id, ParamValue v) override
+    {
+        calls += id == tags[0] ? 'P' : '?';
+        value = v;
+        return kResultOk;
+    }
+    tresult PLUGIN_API endEdit(ParamID id) override
+    {
+        calls += id == tags[0] ? 'E' : '?';
+        return kResultOk;
+    }
+    tresult PLUGIN_API restartComponent(int32) override { return kNotImplemented; }
+};
+
+static int testWindow()
+{
+    auto parent = CreateWindowExW(0, L"STATIC", L"Host", WS_OVERLAPPEDWINDOW, 0, 0, 940, 660,
+                                  nullptr, nullptr, nullptr, nullptr);
+    TestHost host;
+    Controller ctrl;
+    if (!parent || ctrl.initialize(nullptr) != kResultOk || ctrl.createView("other"))
+        return 21;
+    ctrl.setComponentHandler(&host);
+    ShowWindow(parent, SW_SHOW);
+    auto *view = ctrl.createView(ViewType::kEditor);
+    if (!view || view->attached(parent, "other") == kResultOk)
+        return 22;
+    for (int pass = 0; pass < 2; ++pass) {
+        if (view->attached(parent, kPlatformTypeHWND) != kResultOk)
+            return 23;
+        const auto deadline = GetTickCount64() + 15000;
+        while (ctrl.panels.empty() && GetTickCount64() < deadline) {
+            MSG msg;
+            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 20, QS_ALLINPUT);
+        }
+        if (ctrl.panels.size() != 1 || !IsChild(parent, ctrl.panels.front()))
+            return 24;
+        if (count) {
+            host.calls.clear();
+            if (ctrl.setParamNormalized(tags[0], .75) != kResultOk || !host.calls.empty())
+                return 25;
+            const auto plain = float(ctrl.normalizedParamToPlain(tags[0], 0.));
+            SendMessageW(GetParent(ctrl.panels.front()), studio::edit, 0, std::bit_cast<uint32_t>(plain));
+            if (host.calls != "BPE" || std::abs(host.value) > 1e-5 || ctrl.getParamNormalized(tags[0]) != host.value)
+                return 27;
+            if (pass == 1) {
+                host.calls.clear();
+                host.dismiss = view;
+                SendMessageW(GetParent(ctrl.panels.front()), studio::edit, 0, std::bit_cast<uint32_t>(plain));
+                if (host.calls != "B" || host.dismiss || !ctrl.panels.empty())
+                    return 28;
+                view = nullptr;
+                break;
+            }
+        }
+        if (view->removed() != kResultOk || !ctrl.panels.empty())
+            return 26;
+    }
+    if (view)
+        view->release();
+    ctrl.terminate();
+    DestroyWindow(parent);
+    return 0;
+}
+#endif
+
+int main(int argc, char **argv)
+{
+#ifdef _WIN32
+    if (argc == 2 && !strcmp(argv[1], "--window"))
+        return testWindow();
+#endif
     Processor processor;
     if (processor.initialize(nullptr) != kResultOk)
         return 1;

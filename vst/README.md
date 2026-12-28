@@ -36,7 +36,15 @@ Une définition exportée suffit. Le dossier reprend exactement le nom du modèl
 2. Dans Exporter, vérifier le dépôt et la branche. Pour conserver un modèle confidentiel, utiliser une copie privée. Le jeton du studio doit pouvoir lancer les Actions.
 3. Choisir **Déposer ou mettre à jour le modèle et compiler le VST3**. La définition est transmise par la même compression que les portables. La limite du studio est de 60 000 caractères compressés et encodés. Builder limite la décompression à 8 Mio.
 4. Suivre la demande dans les Actions du dépôt. Le job de fabrication ne peut que lire le dépôt. Après validation, le job de sauvegarde écrit uniquement `vst/<nom>/model.json` avec le jeton du workflow. Une branche protégée ou modifiée entre-temps peut refuser le dépôt. Aucun push forcé. Vérifier le résultat des deux jobs.
-5. Extraire le dossier complet `<nom>.vst3` de l’artefact Windows x64 dans le dossier VST3 de l’hôte et relancer son analyse. Le plugin utilise l’éditeur générique de l’hôte. La maquette est conservée dans le JSON, ses valeurs figées sont appliquées au graphe.
+5. Extraire le dossier complet `<nom>.vst3` de l’artefact Windows x64 dans le dossier VST3 de l’hôte et relancer son analyse. Ouvrir l’éditeur du plugin pour retrouver la maquette de l’atelier. Conserver le sous-dossier `Contents/x86_64-win/Studio` avec son exécutable et ses bibliothèques Qt.
+
+### Éditeur Windows
+
+Chaque vue VST3 héberge une surface SCMixer dans une fenêtre enfant de 900 × 600 pixels. Un processus Qt distinct par vue permet de garder les bibliothèques graphiques hors du processus audio. Un hôte qui interdit les processus enfants peut utiliser sa propre liste de paramètres. La cible Linux conserve l’éditeur générique.
+
+Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. L’état de contournement de chaque étage reste celui du modèle. Seul le contournement global est exposé par le plugin. Les vumètres ne reçoivent pas de flux audio du processeur.
+
+Avant publication, ouvrir deux instances dans le DAW, modifier une commande sur la première, vérifier l’indépendance de la seconde, lire une automation, enregistrer puis rouvrir le projet et comparer les valeurs. Fermer puis rouvrir l’éditeur pendant la lecture. Vérifier la mise à l’échelle de l’écran utilisé.
 
 ## Depuis un fichier
 

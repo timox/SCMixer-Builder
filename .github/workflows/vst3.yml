@@ -103,6 +103,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          setup-python: false
+          cache: true
       - name: Préparer les outils du graphe commun
         working-directory: mixer
         shell: cmd
@@ -122,9 +128,13 @@ jobs:
           python generator/generate.py "$env:MODEL_NAME" --scmixer mixer --tools mixer/win-bench/tools.json --fc mixer/fc --out generated
           cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated"
           cmake --build build --config Release --parallel 2
+          windeployqt --release --no-translations --no-compiler-runtime build/Release/Studio/StudioWindow.exe
           ctest --test-dir build -C Release --no-tests=error --verbose --output-log "$pwd/validator.txt"
           $bundle = "build/VST3/Release/$env:MODEL_NAME.vst3"
           $binary = "$bundle/Contents/x86_64-win/$env:MODEL_NAME.vst3"
+          Copy-Item build/Release/Studio "$bundle/Contents/x86_64-win/Studio" -Recurse
+          $editor = "$bundle/Contents/x86_64-win/Studio/StudioWindow.exe"
+          & $editor --test
           $hash = (Get-FileHash $binary).Hash
           New-Item -ItemType Directory artifact
           if (!(Select-String -Quiet -Path validator.txt -Pattern 'Result: [1-9][0-9]* tests passed, 0 tests failed')) { throw 'Missing successful Validator report' }
@@ -138,7 +148,7 @@ jobs:
           Copy-Item generated/work/build/faust/*.dsp artifact
           Copy-Item mixer/experiments/qt-faust/portable/Graph*.h artifact
           Copy-Item mixer/experiments/qt-faust/portable/NativeBiquad.h artifact
-          @{ binarySha256=$hash; modelSha256=(Get-FileHash artifact/model.json).Hash; builder=$env:GITHUB_SHA;
+          @{ editorSha256=(Get-FileHash $editor).Hash; binarySha256=$hash; modelSha256=(Get-FileHash artifact/model.json).Hash; builder=$env:GITHUB_SHA;
              sdk=(git -C sdk rev-parse HEAD); sdkVersion='3.8.1'; mixer=(git -C mixer rev-parse HEAD);
              faustCollision=(git -C mixer/fc rev-parse HEAD); validator='passed'; faust='2.95.5' } |
              ConvertTo-Json | Set-Content artifact/provenance.json
