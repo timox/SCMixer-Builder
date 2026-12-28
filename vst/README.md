@@ -27,7 +27,7 @@ python3 generator/test_stage.py
 python3 generator/generate.py LowEnd --scmixer ../SCMixer --fc ../fc --tools tools.json --out generated
 cmake -S generator -B build -DGENERATED="$PWD/generated" -DSDK="$PWD/../vst3sdk" -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 2
-ctest --test-dir build -R host_render --output-on-failure
+ctest --test-dir build --no-tests=error --verbose --output-log validator.txt
 ```
 
 Le [prototype historique Warm Channel](mix3-warm-channel/README.md) garde son [workflow JUCE séparé](../.github/workflows/warm-channel.yml).

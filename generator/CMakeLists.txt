@@ -7,7 +7,10 @@ set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
 set(SMTG_CREATE_PLUGIN_LINK OFF CACHE BOOL "" FORCE)
-set(SMTG_RUN_VST_VALIDATOR ON CACHE BOOL "" FORCE)
+# Run the official validator via CTest on every platform. MSBuild's post-build
+# output parser treats diagnostics about unsupported fractional rates as a
+# compiler failure even when the validator returns success.
+set(SMTG_RUN_VST_VALIDATOR OFF CACHE BOOL "" FORCE)
 add_subdirectory("${SDK}" sdk)
 smtg_add_vst3plugin(Studio PACKAGE_NAME "${MODEL}" SOURCES_LIST Plugin.cpp)
 target_link_libraries(Studio PRIVATE sdk)
@@ -29,3 +32,7 @@ target_include_directories(Render PRIVATE "${GENERATED}" "${PORTABLE}" "${FAUST_
 target_compile_options(Render PRIVATE $<TARGET_PROPERTY:Studio,COMPILE_OPTIONS>)
 target_compile_definitions(Render PRIVATE $<TARGET_PROPERTY:Studio,COMPILE_DEFINITIONS>)
 add_test(NAME host_render COMMAND Render)
+
+add_dependencies(Studio validator)
+get_target_property(bundle Studio SMTG_PLUGIN_PACKAGE_PATH)
+add_test(NAME steinberg_validator COMMAND validator "${bundle}")

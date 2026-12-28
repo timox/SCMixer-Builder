@@ -102,13 +102,13 @@ jobs:
           python generator/generate.py "$env:MODEL_NAME" --scmixer mixer --tools mixer/win-bench/tools.json --fc mixer/fc --out generated
           cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated"
           cmake --build build --config Release --parallel 2
-          ctest --test-dir build -C Release --output-on-failure
+          ctest --test-dir build -C Release --no-tests=error --verbose --output-log "$pwd/validator.txt"
           $bundle = "build/VST3/Release/$env:MODEL_NAME.vst3"
           $binary = "$bundle/Contents/x86_64-win/$env:MODEL_NAME.vst3"
           $hash = (Get-FileHash $binary).Hash
           New-Item -ItemType Directory artifact
-          & build/bin/Release/validator.exe $bundle | Tee-Object artifact/validator.txt
-          if ($LASTEXITCODE -ne 0) { throw 'Validator failed' }
+          if (!(Select-String -Quiet -Path validator.txt -Pattern 'Result: [1-9][0-9]* tests passed, 0 tests failed')) { throw 'Missing successful Validator report' }
+          Copy-Item validator.txt artifact
           Copy-Item $bundle artifact -Recurse
           Copy-Item "vst/$env:MODEL_NAME/model.json" artifact
           Copy-Item generator artifact -Recurse
