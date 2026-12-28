@@ -11,6 +11,21 @@ Insérez [LowEnd Boost](LowEnd%20Boost/model.json) sur une piste stéréo. L’a
 
 Le filtre en cloche renforce les fréquences présentes dans la piste. La protection mesure les deux canaux et réduit uniquement le renfort ajouté si une crête menace de dépasser 0,98 en amplitude. Elle maintient la réduction pendant 50 ms puis la relâche progressivement. Elle ne corrige ni un signal déjà saturé ni les crêtes interéchantillons. Sur un mix très fort, elle peut rendre le renfort presque inaudible.
 
+## LowEnd Extended
+
+Le modèle [LowEnd Extended](LowEnd%20Extended/model.json) reprend le Low End Faust
+de SC-DSP #12 avec huit paramètres et le profil Deep Bass existant. Punch et
+Sustain vont de −36 à +36 dB, le seuil de −72 à 0 dB et le ratio de 1:1 à
+100:1. La réduction de compression n'est plus plafonnée à 12 dB. La sortie
+flottante n'est pas protégée ni écrêtée ; le réglage de niveau reste manuel.
+Il s'agit d'une identité VST3 distincte, car les anciens états normalisés
+n'ont pas les mêmes domaines physiques. Les anciens LowEnd et LowEnd Boost
+restent inchangés et conservent leur révision de source dans le workflow.
+Le modèle Extended utilise le même générateur et moteur Faust ; aucun code
+de traitement n'est ajouté dans Builder. Le test hôte vérifie les domaines
+publiés et le dépassement de 0 dBFS via l'automation aux trois fréquences,
+puis le Validator officiel est exécuté comme pour tout autre modèle.
+
 ## Nommage
 
 Une définition exportée suffit. Le dossier reprend exactement le nom du modèle. Choisir un nom stable de 1 à 60 caractères, commençant par une lettre ou un chiffre ASCII. Les espaces internes, tirets et caractères de soulignement sont autorisés. Les noms de périphériques Windows sont réservés.

@@ -4,6 +4,7 @@
 #include "public.sdk/source/common/memorystream.h"
 #include "public.sdk/source/vst/hosting/parameterchanges.h"
 #include <iostream>
+#include <numbers>
 
 int main()
 {
@@ -92,7 +93,63 @@ int main()
         if (controller.initialize(nullptr) != kResultOk || controller.setComponentState(&stream) != kResultOk
             || controller.getParamNormalized(0) != 1)
             return 7;
+        // A separate published identity has wider normalized domains. Exercise
+        // their exact endpoints via VST3 automation and prove no output ceiling.
+        if (std::strcmp(MODEL_NAME, "LowEnd Extended") == 0) {
+            ParameterChanges extreme(count + 1);
+            extreme.addParameterData(0, index)->addPoint(0, 0, index);
+            int found = 0;
+            for (int i = 0; i < count; ++i) {
+                const auto &c = graph::controls[i];
+                const char *name = graph::values[c.value].control;
+                if (std::strcmp(name, "punch") == 0 || std::strcmp(name, "sustain") == 0) {
+                    if (controller.normalizedParamToPlain(tags[i], 0) != -36 ||
+                        controller.normalizedParamToPlain(tags[i], 1) != 36)
+                        return 10;
+                    extreme.addParameterData(tags[i], index)->addPoint(0, 1, index);
+                    ++found;
+                } else if (std::strcmp(name, "ratio") == 0) {
+                    if (controller.normalizedParamToPlain(tags[i], 0) != 1 ||
+                        controller.normalizedParamToPlain(tags[i], 1) != 100)
+                        return 11;
+                    extreme.addParameterData(tags[i], index)->addPoint(0, 0, index);
+                    ++found;
+                } else if (std::strcmp(name, "crossover") == 0 || std::strcmp(name, "mix") == 0) {
+                    extreme.addParameterData(tags[i], index)->addPoint(0, 1, index);
+                    ++found;
+                } else if (std::strcmp(name, "threshold") == 0) {
+                    if (controller.normalizedParamToPlain(tags[i], 0) != -72 ||
+                        controller.normalizedParamToPlain(tags[i], 1) != 0)
+                        return 12;
+                    ++found;
+                }
+            }
+            if (found != 6)
+                return 13;
+            double peak = 0;
+            d.inputParameterChanges = &extreme;
+            for (int n = 0; n < 2 * rate; n += frames) {
+                for (int c = 0; c < channels; ++c)
+                    for (int i = 0; i < frames; ++i)
+                        source[c][i] = float(0.1 * std::sin(2 * std::numbers::pi * 40 * (n + i) / rate));
+                if (processor.process(d) != kResultOk)
+                    return 14;
+                d.inputParameterChanges = nullptr;
+                if (n >= rate)
+                    for (int c = 0; c < channels; ++c)
+                        for (int i = 0; i < frames; ++i) {
+                            if (!std::isfinite(result[c][i]))
+                                return 15;
+                            peak = std::max(peak, double(std::abs(result[c][i])));
+                        }
+            }
+            std::cout << rate << " Hz, LowEnd Extended automated peak " << peak << "\n";
+            if (!(peak > 5))
+                return 16;
+        }
         controller.terminate();
+        // Restore the state saved before the extra test; the next sample rate
+        // must start with the same model values as the ordinary graph oracle.
         stream.seek(0, IBStream::kIBSeekSet, nullptr);
         if (processor.setState(&stream) != kResultOk)
             return 8;
