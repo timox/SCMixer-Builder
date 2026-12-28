@@ -12,6 +12,9 @@
 #include <filesystem>
 #include <vector>
 #include "Messages.h"
+#include "MeterLink.h"
+#include "public.sdk/source/vst/utility/dataexchange.h"
+#include <map>
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 #endif
 #include <array>
@@ -66,10 +69,48 @@ bool readState(IBStream *stream, State &s)
 }
 
 class Controller final : public EditController
+#ifdef _WIN32
+    , public IDataExchangeReceiver
+#endif
 {
 public:
 #ifdef _WIN32
+    OBJ_METHODS(Controller, EditController)
+    DEFINE_INTERFACES
+        DEF_INTERFACE(IDataExchangeReceiver)
+    END_DEFINE_INTERFACES(EditController)
+    REFCOUNT_METHODS(EditController)
+
+    DataExchangeReceiverHandler receiver{this};
+    std::map<HWND, studio::MeterLink *> displays;
     std::vector<HWND> panels;
+    void PLUGIN_API queueOpened(DataExchangeUserContextID, uint32, TBool &background) override
+    {
+        background = false;
+    }
+    void PLUGIN_API queueClosed(DataExchangeUserContextID id) override
+    {
+        if (id == studio::context)
+            for (auto panel : panels)
+                PostMessageW(panel, studio::resetLevels, 0, 0);
+    }
+    void PLUGIN_API onDataExchangeBlocksReceived(DataExchangeUserContextID id, uint32 n,
+                                                 DataExchangeBlock *blocks, TBool background) override
+    {
+        if (background || id != studio::context || !blocks || !n)
+            return;
+        const auto &last = blocks[n - 1];
+        if (!last.data || last.size != sizeof(studio::Frames))
+            return;
+        for (auto [panel, link] : displays)
+            link->publish(panel, last.data);
+    }
+    tresult PLUGIN_API notify(IMessage *message) override
+    {
+        if (!message || !message->getMessageID())
+            return kInvalidArgument;
+        return receiver.onMessage(message) ? kResultOk : EditController::notify(message);
+    }
     IPlugView *PLUGIN_API createView(FIDString name) override;
     void send(HWND panel, int i)
     {
@@ -126,10 +167,21 @@ public:
 
 #ifdef _WIN32
 #include "StudioView.h"
+#include "MeterSource.h"
 #endif
 
 class Processor final : public AudioEffect
 {
+#ifdef _WIN32
+    std::unique_ptr<MeterSource> meters;
+    DataExchangeHandler exchange{this, [](DataExchangeHandler::Config &config, const ProcessSetup &) {
+        config.blockSize = sizeof(studio::Frames);
+        config.numBlocks = 8;
+        config.userContextID = studio::context;
+        return true;
+    }};
+    std::atomic<bool> watching{false};
+#endif
     graph::Values values;
     std::unique_ptr<graph::Executor> executor;
     std::array<std::atomic<double>, count + 1> state{};
@@ -155,6 +207,33 @@ class Processor final : public AudioEffect
     }
 
 public:
+#ifdef _WIN32
+    tresult PLUGIN_API connect(IConnectionPoint *other) override
+    {
+        auto result = AudioEffect::connect(other);
+        if (result == kResultOk)
+            exchange.onConnect(other, getHostContext());
+        return result;
+    }
+    tresult PLUGIN_API disconnect(IConnectionPoint *other) override
+    {
+        watching.store(false);
+        exchange.onDisconnect(other);
+        return AudioEffect::disconnect(other);
+    }
+    tresult PLUGIN_API notify(IMessage *message) override
+    {
+        if (!message || !message->getMessageID())
+            return kInvalidArgument;
+        if (!strcmp(message->getMessageID(), "studio.meters.on"))
+            watching.store(true);
+        else if (!strcmp(message->getMessageID(), "studio.meters.off"))
+            watching.store(false);
+        else
+            return AudioEffect::notify(message);
+        return kResultOk;
+    }
+#endif
     Processor()
     {
         setControllerClass(FUID::fromTUID(ControllerUid));
@@ -191,6 +270,15 @@ public:
     tresult PLUGIN_API setActive(TBool on) override
     {
         try {
+#ifdef _WIN32
+            if (on && getPeer()) {
+                meters = std::make_unique<MeterSource>(int(processSetup.sampleRate));
+                exchange.onActivate(processSetup);
+            } else {
+                exchange.onDeactivate();
+                meters.reset();
+            }
+#endif
             if (on)
                 executor = std::make_unique<graph::Executor>(values, int(processSetup.sampleRate));
             else
@@ -288,12 +376,30 @@ public:
                 transport[1] = float(phase - std::floor(phase));
                 transport[2] = 1;
             }
-            if (state[count].load() >= .5) {
+            const bool bypassed = state[count].load() >= .5;
+            if (bypassed) {
                 for (int c = 0; c < channels; ++c)
                     if (in[c] != out[c])
                         std::copy_n(in[c], length, out[c]);
             } else if (!executor->process(in, out, channels, length, transport))
                 return kResultFalse;
+#ifdef _WIN32
+            if (meters && watching.load(std::memory_order_relaxed)) {
+                meters->capture(out, length, [&](int point, int side) {
+                    return bypassed ? nullptr : executor->point(point, side);
+                }, [&](const studio::Frames &data) {
+                    auto block = exchange.getCurrentOrNewBlock();
+                    if (block.blockID == InvalidDataExchangeBlockID)
+                        return; // Backpressure must never interrupt the audio.
+                    if (!block.data || block.size != sizeof(data)) {
+                        exchange.discardCurrentBlock();
+                        return;
+                    }
+                    std::memcpy(block.data, &data, sizeof(data));
+                    exchange.sendCurrentBlock();
+                });
+            }
+#endif
             d.outputs[0].silenceFlags = 0;
             start += length;
             if (start == d.numSamples)

@@ -7,6 +7,59 @@
 #include <numbers>
 
 #ifdef _WIN32
+#include "public.sdk/source/vst/hosting/hostclasses.h"
+
+static bool testMeters(Processor &processor, studio::MeterLink &link, bool bypass)
+{
+    ProcessSetup setup{kRealtime, kSample32, 197, 48000.};
+    if (processor.setupProcessing(setup) != kResultOk || processor.setActive(true) != kResultOk)
+        return false;
+    processor.setProcessing(true);
+    float samples[channels][197]{}, result[channels][197]{};
+    float *in[channels], *out[channels];
+    for (int i = 0; i < channels; ++i) {
+        in[i] = samples[i];
+        out[i] = result[i];
+        for (int j = 0; j < 197; ++j)
+            samples[i][j] = (j % 2 ? .5f : -.5f) / (i + 1);
+    }
+    AudioBusBuffers input{}, output{};
+    input.numChannels = output.numChannels = channels;
+    input.channelBuffers32 = in;
+    output.channelBuffers32 = out;
+    ParameterChanges automation(1);
+    int32 index;
+    automation.addParameterData(0, index)->addPoint(0, bypass ? 1. : 0., index);
+    ProcessData data;
+    data.numInputs = data.numOutputs = 1;
+    data.inputs = &input;
+    data.outputs = &output;
+    data.inputParameterChanges = &automation;
+    double peak = 0;
+    for (int n = 0; n < 3200; n += data.numSamples) {
+        data.numSamples = std::min(197, 3200 - n);
+        if (processor.process(data) != kResultOk)
+            return false;
+        for (auto &side : result)
+            for (int j = 0; j < data.numSamples; ++j)
+                peak = std::max(peak, std::abs(double(side[j])));
+    }
+    auto deadline = GetTickCount64() + 5000;
+    while (!link.received() && GetTickCount64() < deadline) {
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT);
+    }
+    processor.setProcessing(false);
+    processor.setActive(false);
+    std::cout << "Meter " << (bypass ? "bypass" : "effect") << " output=" << peak
+              << " Qt=" << link.lastPeak() << " frames=" << link.received() << std::endl;
+    return link.received() == 1 && link.lastPeak() == peak && (!bypass || peak == .5);
+}
+
 struct TestHost final : IComponentHandler
 {
     std::string calls;
@@ -48,10 +101,15 @@ static int testWindow()
 {
     auto parent = CreateWindowExW(0, L"STATIC", L"Host", WS_OVERLAPPEDWINDOW, 0, 0, 940, 660,
                                   nullptr, nullptr, nullptr, nullptr);
+    HostApplication app;
+    Processor processor;
     TestHost host;
     Controller ctrl;
-    if (!parent || ctrl.initialize(nullptr) != kResultOk || ctrl.createView("other"))
+    if (!parent || ctrl.initialize(&app) != kResultOk || ctrl.createView("other"))
         return 21;
+    if (processor.initialize(&app) != kResultOk || processor.connect(&ctrl) != kResultOk
+        || ctrl.connect(&processor) != kResultOk)
+        return 29;
     ctrl.setComponentHandler(&host);
     ShowWindow(parent, SW_SHOW);
     auto *view = ctrl.createView(ViewType::kEditor);
@@ -71,6 +129,9 @@ static int testWindow()
         }
         if (ctrl.panels.size() != 1 || !IsChild(parent, ctrl.panels.front()))
             return 24;
+        host.calls.clear();
+        if (!testMeters(processor, *ctrl.displays.at(ctrl.panels.front()), pass == 1) || !host.calls.empty())
+            return 30;
         if (count) {
             host.calls.clear();
             if (ctrl.setParamNormalized(tags[0], .75) != kResultOk || !host.calls.empty())
@@ -94,6 +155,9 @@ static int testWindow()
     }
     if (view)
         view->release();
+    ctrl.disconnect(&processor);
+    processor.disconnect(&ctrl);
+    processor.terminate();
     ctrl.terminate();
     DestroyWindow(parent);
     return 0;
