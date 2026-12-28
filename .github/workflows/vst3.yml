@@ -50,12 +50,12 @@ jobs:
           sys.path.insert(0, 'generator')
           from generate import ROOT, folder
           name = os.environ['MODEL_NAME']
-          names = [name] if name else sorted(p.parent.name for p in (ROOT/'vst').glob('*/model.json'))
+          names = [name] if name else ['Envelope Qualification'] # qualification branch only, not for main
           for n in names:
               folder(n)
           # Preserve the source revision of published models whose normalized
           # parameter domains differ. Inputs still cannot select a source.
-          default_mixer = '4e4b38165579de6d1ce64c5098b26c6d6e56b368'
+          default_mixer = '75115668082991275afee391159751d445a9eb40'
           historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
           model_mixer = {
               'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
