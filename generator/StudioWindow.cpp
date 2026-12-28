@@ -96,7 +96,7 @@ public:
             if (edits || value->load() != saved)
                 return false;
             binding.apply(position);
-            if (expected != saved && !edits)
+            if (value->load() != saved && !edits)
                 return false;
             edits = 0;
             observe(visible.value(binding.key), saved);
@@ -133,6 +133,12 @@ public:
 
 int main(int argc, char **argv)
 try {
+#ifdef _WIN32
+    // A DAW may have its own, incompatible Qt plugin tree.
+    qunsetenv("QT_PLUGIN_PATH");
+    qunsetenv("QT_QPA_PLATFORM_PLUGIN_PATH");
+    qputenv("QT_QPA_PLATFORM", "windows");
+#endif
     QApplication app(argc, argv);
     app.setStyleSheet(Mixer::style());
     const auto args = app.arguments();

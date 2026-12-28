@@ -28,6 +28,7 @@ class StudioView final : public EditorView
             if (!std::isfinite(plain))
                 return 0;
             // Host callbacks may release their view synchronously.
+            IPtr<StudioView> retain(view);
             IPtr<Controller> target(&view->owner);
             const auto id = tags[w];
             const auto v = std::clamp(target->plainParamToNormalized(id, plain), 0., 1.);
@@ -37,12 +38,14 @@ class StudioView final : public EditorView
                 if (target->performEdit(id, v) != kResultOk)
                     target->setParamNormalized(id, old);
                 target->endEdit(id);
-            } else
+            } else if (view->panel)
                 target->send(view->panel, int(w));
             return 0;
         }
-        if (message == WM_NCDESTROY)
-            view->bridge = nullptr;
+        if (message == WM_NCDESTROY) {
+            view->bridge = nullptr; // The DAW can destroy its parent before removed().
+            view->closePanel();
+        }
         return DefWindowProcW(hwnd, message, w, l);
     }
 
