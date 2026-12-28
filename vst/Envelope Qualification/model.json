@@ -1,0 +1,266 @@
+{
+  "format": "scmixer.mixer.v3",
+  "deliveryTarget": "vst3",
+  "hostContent": {
+    "deliveryTarget": "vst3",
+    "lanes": [
+      {
+        "kind": "host",
+        "id": "host-main",
+        "name": "Signal hôte",
+        "revision": 1,
+        "width": 2,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-997b46d2-e340-4b6e-9e2f-69b28a86540f",
+            "effect": "faust.lowend",
+            "sourceSha256": "182b71113ace99b2915e1cf1c898bbd559afa8d2c23232dacd03021bf7167611",
+            "profile": "Deep Bass",
+            "modulation": [
+              {
+                "source": "envelope",
+                "parameter": "mix",
+                "attackMs": 10,
+                "releaseMs": 100,
+                "depth": 80
+              },
+              {
+                "source": "envelope",
+                "parameter": "punch",
+                "attackMs": 30,
+                "releaseMs": 200,
+                "depth": -10
+              },
+              {
+                "source": "lfo",
+                "parameter": "threshold",
+                "rateHz": 2,
+                "depth": 2
+              }
+            ],
+            "values": {
+              "crossover": 100,
+              "punch": 0,
+              "sustain": 4,
+              "threshold": -12,
+              "ratio": 4,
+              "detectorAttack": 65,
+              "detectorRelease": 180,
+              "mix": 100
+            },
+            "bypass": false,
+            "custom": true
+          }
+        ],
+        "destinations": []
+      }
+    ]
+  },
+  "modelName": "Envelope Qualification",
+  "model": {
+    "id": "preset-1",
+    "revision": "fe8a494fb70aeb3208b400c1de8281f1e670261d73ead1ef7e38b2bed31ae900",
+    "layoutRevision": "f0a7ed69023d5bacc6de241d7dcaeec43b3390b63c35c57ee3def7bbc6342ac5"
+  },
+  "graph": {
+    "format": "scmixer.graph.v1",
+    "order": [
+      "host-main"
+    ],
+    "lanes": [
+      {
+        "id": "host-main",
+        "name": "Signal hôte",
+        "kind": "source",
+        "width": 2,
+        "busCount": 0,
+        "ops": [
+          {
+            "kind": "faust",
+            "id": "step-997b46d2-e340-4b6e-9e2f-69b28a86540f",
+            "bus": 0,
+            "args": {
+              "crossover": 100,
+              "punch": 0,
+              "sustain": 4,
+              "threshold": -12,
+              "ratio": 4,
+              "detectorAttack": 65,
+              "detectorRelease": 180,
+              "mix": 100,
+              "modDepth_mix": 80,
+              "modDepth_punch": -10,
+              "modDepth_threshold": 2
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "faust.lowend",
+            "familyName": "Low End",
+            "sheet": {
+              "scope": "lane",
+              "stage": "faust.lowend"
+            },
+            "controls": [
+              {
+                "control": "crossover",
+                "label": "crossover",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "log": true,
+                "unit": "Hz",
+                "group": "main"
+              },
+              {
+                "control": "detectorAttack",
+                "label": "detectorAttack",
+                "type": "number",
+                "min": 15,
+                "max": 100,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "detectorRelease",
+                "label": "detectorRelease",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "mix",
+                "label": "mix",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "unit": "%",
+                "group": "main"
+              },
+              {
+                "control": "punch",
+                "label": "punch",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "ratio",
+                "label": "ratio",
+                "type": "number",
+                "min": 1,
+                "max": 100,
+                "group": "main"
+              },
+              {
+                "control": "sustain",
+                "label": "sustain",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "threshold",
+                "label": "threshold",
+                "type": "number",
+                "min": -72,
+                "max": 0,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "modDepth_mix",
+                "label": "Profondeur · mix",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "unit": "%",
+                "group": "modulation"
+              },
+              {
+                "control": "modDepth_punch",
+                "label": "Profondeur · punch",
+                "type": "number",
+                "min": -72,
+                "max": 72,
+                "unit": "dB",
+                "group": "modulation"
+              },
+              {
+                "control": "modDepth_threshold",
+                "label": "Profondeur · threshold",
+                "type": "number",
+                "min": -72,
+                "max": 72,
+                "unit": "dB",
+                "group": "modulation"
+              }
+            ]
+          }
+        ],
+        "destinations": []
+      }
+    ],
+    "defs": [
+      {
+        "name": "faust.lowend",
+        "width": 2,
+        "faust": {
+          "id": "faust.lowend",
+          "sourceSha256": "182b71113ace99b2915e1cf1c898bbd559afa8d2c23232dacd03021bf7167611",
+          "modulation": [
+            {
+              "source": "envelope",
+              "parameter": "mix",
+              "attackMs": 10,
+              "releaseMs": 100
+            },
+            {
+              "source": "envelope",
+              "parameter": "punch",
+              "attackMs": 30,
+              "releaseMs": 200
+            },
+            {
+              "source": "lfo",
+              "parameter": "threshold",
+              "rateHz": 2
+            }
+          ]
+        }
+      }
+    ],
+    "host": {
+      "input": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "output": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "sidechain": {
+        "lane": "host-main",
+        "width": 1
+      }
+    }
+  },
+  "layout": {
+    "interface": {
+      "tabs": [
+        "Signal hôte"
+      ],
+      "blocks": {
+        "s0": {
+          "tab": 1
+        }
+      }
+    }
+  }
+}
