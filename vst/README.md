@@ -31,3 +31,11 @@ ctest --test-dir build --no-tests=error --verbose --output-log validator.txt
 ```
 
 Le [prototype historique Warm Channel](mix3-warm-channel/README.md) garde son [workflow JUCE séparé](../.github/workflows/warm-channel.yml).
+
+## Préparer une release Windows x64
+
+Dans Actions sur `main`, lancer **Studio VST3 Windows x64** avec un dossier enregistré (par exemple `LowEnd`) et laisser `model` vide. Pour le prototype JUCE, lancer **Warm Channel JUCE Windows x64**. Cocher **Créer un brouillon** et saisir la version de distribution de cet effet, par exemple `1.0.0`. La version de distribution ne modifie pas les identifiants du plugin ni sa version interne.
+
+Après réussite des tests, le workflow vérifie le ZIP, la provenance et le binaire, puis prépare un brouillon sous `vst3/<effet>/v<version>` avec le ZIP original et sa somme SHA-256. Les espaces du nom sont codés `_s` et les soulignements sont doublés. Chaque effet a ses propres versions. Un tag ou brouillon existant bloque la création sans écrasement.
+
+Dans **Releases**, ouvrir le brouillon, installer le bundle complet et vérifier le rendu, l’automation et le rappel de session dans le DAW avant toute publication manuelle. Les essais ordinaires et les envois directs du studio ne créent aucune release.

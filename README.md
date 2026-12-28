@@ -8,6 +8,8 @@ Compilez une application audio autonome Windows x64 à partir d’un modèle [SC
 
 Le [workflow VST3 Windows x64](.github/workflows/vst3.yml) fabrique les effets depuis les définitions `vst/<nom>/model.json`. Voir le [guide du studio](vst/README.md) et [l’exemple LowEnd](vst/LowEnd/model.json).
 
+Pour créer un brouillon avec le ZIP et sa somme SHA-256, suivre la [procédure de release VST3](vst/README.md#préparer-une-release-windows-x64).
+
 ## Compiler depuis un dossier
 
 Déposez un export SCMixer sous [models/](models/README.md), par exemple `models/Mix4/model.json`. Le commit conserve la définition sans lancer de compilation. Pour compiler, ouvrez **Actions → SCMixer Builder · Windows x64 → Run workflow** sur la branche qui contient le fichier.

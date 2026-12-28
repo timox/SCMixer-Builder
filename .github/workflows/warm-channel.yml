@@ -4,8 +4,17 @@ on:
     paths:
       - 'vst/mix3-warm-channel/**'
       - '.github/workflows/warm-channel.yml'
+      - 'scripts/*vst_release.py'
   workflow_dispatch:
     inputs:
+      draft:
+        description: Créer un brouillon sur main après les tests (publication manuelle)
+        type: boolean
+        default: false
+      release_version:
+        description: Version de distribution propre à cet effet (si brouillon)
+        type: string
+        default: "0.1.0"
       vst:
         description: Effet VST3 autorisé
         type: choice
@@ -27,6 +36,9 @@ jobs:
       JUCE_SHA: 4f43011b96eb0636104cb3e433894cda98243626
       FAUST_SHA256: 2f834c09f59e0af4f541b23a9dc9b6525d0cfd9499989ee3b1754c5876134f7f
     steps:
+      - name: Vérifier la branche du brouillon
+        if: inputs.draft && github.ref != 'refs/heads/main'
+        run: throw 'Brouillon réservé à main'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -117,3 +129,22 @@ jobs:
           name: ${{ matrix.vst }}-Windows-x64
           path: ${{ env.VST_ARTIFACT }}/
           if-no-files-found: error
+
+  draft:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Vérifier le ZIP et joindre sa somme SHA-256 au brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLDER: ${{ inputs.vst }}
+          PLUGIN_KIND: juce
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: python3 -B scripts/vst_release.py
