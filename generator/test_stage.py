@@ -21,7 +21,7 @@ class StageTest(unittest.TestCase):
             return host_parameters(graph, layout, tables)
         keys, ids, slots = parameters(['a', 'b'])
         self.assertEqual(keys, ['host:0:gain', 'host:0:@bypass', 'host:1:@bypass'])
-        self.assertEqual(slots, [(1, 1), (2, 2)])
+        self.assertEqual(slots, [(1, 1, False), (2, 2, False)])
         self.assertNotEqual(ids[1], ids[2])
         self.assertEqual(parameters(['b', 'a'])[1], [ids[0], ids[2], ids[1]])
         self.assertEqual(parameters(['a', 'b'], True), (keys[:1], ids[:1], []))

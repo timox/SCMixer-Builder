@@ -31,8 +31,8 @@ constexpr auto layout = channels == 1 ? SpeakerArr::kMono : SpeakerArr::kStereo;
 static_assert(graph::hostLane >= 0 && graph::portCount == 0 && (channels == 1 || channels == 2));
 static_assert(graph::inputCount == channels + int(aux));
 constexpr int count = graph::controlCount;
-constexpr int parameterCount = count + int(stages.size());
-constexpr int stateVersion = stages.empty() ? 1 : 2;
+constexpr int parameterCount = count + int(extras.size());
+constexpr int stateVersion = extras.empty() ? 1 : 2;
 using State = std::array<double, parameterCount + 1>;
 ParamID tag(int i)
 {
@@ -42,8 +42,10 @@ double initial(int i)
 {
     if (i == parameterCount)
         return 0;
-    if (i >= count)
-        return graph::values[stages[i - count].value].initial;
+    if (i >= count) {
+        const auto &extra = extras[i - count];
+        return graph::values[extra.value].initial / (extra.level ? 4. : 1.);
+    }
     const auto &c = graph::controls[i];
     return std::clamp((double(graph::values[c.value].initial) - c.min) / (c.max - c.min), 0., 1.);
 }
@@ -71,7 +73,7 @@ bool readState(IBStream *stream, State &s)
             ++i;
         if (i > parameterCount || seen[i])
             return false;
-        if (i >= count && i < parameterCount && (version == 1 || (v != 0 && v != 1)))
+        if (i >= count && i < parameterCount && (version == 1 || (!extras[i - count].level && v != 0 && v != 1)))
             return false;
         seen[i] = true;
         s[i] = v;
@@ -178,12 +180,20 @@ public:
         parameters.addParameter(bypass);
         // Keep the original host enumeration, including the sole kIsBypass.
         for (int i = count; i < parameterCount; ++i) {
+            const auto &extra = extras[i - count];
+            if (extra.level) {
+                // Same linear gain interval as band.level in SCMixer portable-values.js.
+                String128 title{};
+                UString(title, 128).fromAscii(("Branch " + std::to_string(extra.number) + " gain").c_str());
+                parameters.addParameter(new RangeParameter(title, tags[i], nullptr, 0., 4., initial(i) * 4.));
+                continue;
+            }
             ParameterInfo info{};
             info.id = tags[i];
             info.defaultNormalizedValue = initial(i);
             info.stepCount = -1; // appendString increments it for each choice
             info.flags = ParameterInfo::kCanAutomate | ParameterInfo::kIsList;
-            const auto title = std::to_string(stages[i - count].number) + " Stage bypass";
+            const auto title = std::to_string(extras[i - count].number) + " Stage bypass";
             UString(info.title, 128).fromAscii(title.c_str());
             auto *stage = new StringListParameter(info);
             stage->appendString(STR16("Active"));
@@ -241,8 +251,10 @@ class Processor final : public AudioEffect
                 v = v >= 0.5;
             values.at(c.value).store(float(c.min + v * (c.max - c.min)), std::memory_order_relaxed);
         } else if (i < parameterCount) {
-            v = v >= .5;
-            values.at(stages[i - count].value).store(float(v), std::memory_order_relaxed);
+            const auto &extra = extras[i - count];
+            if (!extra.level)
+                v = v >= .5;
+            values.at(extra.value).store(float(extra.level ? v * 4. : v), std::memory_order_relaxed);
         }
         state[i].store(v, std::memory_order_relaxed);
     }

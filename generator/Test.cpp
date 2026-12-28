@@ -202,9 +202,10 @@ static int testWindow(bool native)
         for (int i = count; i < parameterCount; ++i) {
             host.expected = tags[i];
             host.calls.clear();
-            const float value = float(1 - initial(i));
+            const double normalized = 1 - initial(i);
+            const float value = float(ctrl.normalizedParamToPlain(tags[i], normalized));
             SendMessageW(GetParent(ctrl.panels.front()), studio::edit, i, std::bit_cast<uint32_t>(value));
-            if (host.calls != "BPE" || host.value != value || ctrl.getParamNormalized(tags[i]) != value
+            if (host.calls != "BPE" || host.value != normalized || ctrl.getParamNormalized(tags[i]) != normalized
                 || ctrl.getParamNormalized(0) != 0)
                 return 33;
             ctrl.setParamNormalized(tags[i], initial(i));

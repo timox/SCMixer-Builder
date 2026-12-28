@@ -61,7 +61,10 @@ jobs:
               'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
               'LowEnd Extended': '2ec7450fb83b30c63753028942ea7996717efaf4',
           }
-          print('models=' + json.dumps([{'name': n, 'mixer_sha': model_mixer.get(n, default_mixer)} for n in names]))
+          models = [{'name': n, 'mixer_sha': model_mixer.get(n, default_mixer)} for n in names]
+          if os.environ['GITHUB_EVENT_NAME'] == 'pull_request':
+              models.append({'name': 'CI Parallel Inserts', 'mixer_sha': default_mixer, 'fixture': True})
+          print('models=' + json.dumps(models))
           PY
   build:
     needs: select
@@ -126,6 +129,10 @@ jobs:
           call npm --prefix engine ci --ignore-scripts --no-audit --no-fund || exit /b 1
           python -m pip install numpy==2.2.6 || exit /b 1
           python experiments/qt-faust/windows.py --generate
+      - name: Préparer le contrôle des inserts en parallèle
+        if: matrix.fixture
+        working-directory: mixer
+        run: node ../generator/parallel_fixture.mjs ../vst
       - name: Générer le plugin et vérifier le rendu audio
         shell: pwsh
         run: |
@@ -164,6 +171,7 @@ jobs:
              faustCollision=(git -C mixer/fc rev-parse HEAD); validator='passed'; faust='2.95.5' } |
              ConvertTo-Json | Set-Content artifact/provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !matrix.fixture }}
         with:
           name: ${{ matrix.name }}-VST3-Windows-x64
           path: artifact/

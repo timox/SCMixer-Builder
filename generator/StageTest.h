@@ -14,7 +14,7 @@ static bool testStages(int rate)
         if (controller.getParameterInfo(i, info) != kResultOk || info.id != tag(index) ||
             bool(info.flags & ParameterInfo::kIsBypass) != (i == count))
             return false;
-        if (i > count && (info.stepCount != 1 || !(info.flags & ParameterInfo::kCanAutomate) ||
+        if (i > count && (info.stepCount != (extras[index - count].level ? 0 : 1) || !(info.flags & ParameterInfo::kCanAutomate) ||
                           info.defaultNormalizedValue != initial(index)))
             return false;
     }
@@ -38,10 +38,15 @@ static bool testStages(int rate)
     ParameterChanges changes(parameterCount + 1);
     int32 index;
     constexpr int offsets[]{17, 107, 191};
+    // Stagger adjacent controls so swapping two instances or branches is observable.
+    auto target = [](int i, int offset) {
+        const bool flip = offset == 191 || (offset == 17) == ((i - count) % 2 == 0);
+        return flip ? 1 - initial(i) : initial(i);
+    };
     for (int i = count; i < parameterCount; ++i) {
         auto *queue = changes.addParameterData(tags[i], index);
         for (int offset : offsets)
-            queue->addPoint(offset, offset == 107 ? initial(i) : 1 - initial(i), index);
+            queue->addPoint(offset, target(i, offset), index);
     }
     ProcessData data;
     data.numInputs = data.numOutputs = 1;
@@ -58,13 +63,14 @@ static bool testStages(int rate)
     float transport[3]{};
     for (int start = 0; start < frames;) {
         int n = std::min(graph::Frames, frames - start);
-        if (!stages.empty())
+        if (!extras.empty())
             for (int offset : offsets) {
                 if (offset > start)
                     n = std::min(n, offset - start);
                 if (offset == start)
                     for (int i = count; i < parameterCount; ++i)
-                        values.at(stages[i - count].value) = float(offset == 107 ? initial(i) : 1 - initial(i));
+                        values.at(extras[i - count].value) =
+                            float(target(i, offset) * (extras[i - count].level ? 4 : 1));
             }
         float *in[graph::inputCount]{}, *out[channels]{};
         for (int c = 0; c < channels; ++c) {
@@ -110,6 +116,6 @@ static bool testStages(int rate)
     }
     controller.terminate();
     plugin.terminate();
-    std::cout << rate << " Hz: " << stages.size() << " insert switches; automation and recall OK\n";
+    std::cout << rate << " Hz: " << extras.size() << " executor controls; automation and recall OK\n";
     return true;
 }
