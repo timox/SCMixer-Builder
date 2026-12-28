@@ -73,7 +73,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       MODEL_FOLDER: ${{ matrix.folder || '' }}
-      SCMIXER_SHA: 9d7e24ea853058b441c73db7a2023dd9267c5c81
+      SCMIXER_SHA: e7f83d8778e199e898da7b3293d61638c9c87ba3
       BENCHMARK_CPU: ${{ needs.selection.outputs.benchmark_cpu }}
       BENCHMARK_AUDIO: ${{ inputs.benchmark_audio }}
       VERIFY_AUDIO: ${{ inputs.verify_audio }}
@@ -218,6 +218,20 @@ jobs:
         run: |
           set "GITHUB_SHA=%SCMIXER_SHA%"
           "%PORTABLE_PYTHON%" sources/portable/version.py
+
+      - name: Tester le lecteur Link dans l’artefact extrait
+        if: ${{ needs.selection.outputs.benchmark_faust_options != 'true' }}
+        working-directory: verified-zip
+        shell: pwsh
+        run: |
+          $options = Get-Content -Raw compile-options.json | ConvertFrom-Json
+          if ($null -ne $options.linkFileReader) {
+            $env:PATH = 'C:\Windows\System32;C:\Windows'
+            $env:QT_QPA_PLATFORM = 'offscreen'
+            $exe = (Get-Content -Raw build.json | ConvertFrom-Json).executable
+            $result = Start-Process -FilePath ".\$exe" -ArgumentList '--test' -WindowStyle Hidden -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "Lecteur Link : code $($result.ExitCode)" }
+          }
 
       - name: Mesurer les options Faust, sans construire de standalone
         if: needs.selection.outputs.benchmark_faust_options == 'true'
