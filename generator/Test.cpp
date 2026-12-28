@@ -191,6 +191,47 @@ int main()
             if (!(peak > 5))
                 return 16;
         }
+        if (std::strcmp(MODEL_NAME, "Volume Gain Qualification") == 0) {
+            constexpr std::array<double, 3> maxima{1., 8., 64.};
+            if (count != int(maxima.size()) || channels != 2 || aux)
+                return 18;
+            for (int i = 0; i < count; ++i) {
+                if (controller.normalizedParamToPlain(tags[i], 0) != 0 ||
+                    controller.normalizedParamToPlain(tags[i], 1) != maxima[i] ||
+                    controller.normalizedParamToPlain(tags[i], controller.getParamNormalized(tags[i])) != 1)
+                    return 19;
+            }
+            constexpr std::array<float, 4> inputs{.5f, 4.f, .5f, .5f};
+            constexpr std::array<float, 4> gains{1.f, 1.f, 8.f, 64.f};
+            for (int n = 0; n < int(inputs.size()); ++n) {
+                ParameterChanges gainChange(count + 1);
+                gainChange.addParameterData(0, index)->addPoint(0, 0, index);
+                for (int i = 0; i < count; ++i)
+                    gainChange.addParameterData(tags[i], index)->addPoint(
+                        0, (n == i + 1 ? gains[n] : 1.) / maxima[i], index);
+                for (int c = 0; c < channels; ++c)
+                    for (int i = 0; i < frames; ++i)
+                        source[c][i] = (i + c) % 2 ? -inputs[n] : inputs[n];
+                d.inputParameterChanges = &gainChange;
+                if (processor.process(d) != kResultOk)
+                    return 20;
+                d.inputParameterChanges = nullptr;
+                if (processor.process(d) != kResultOk)
+                    return 21;
+                double peak = 0, error = 0;
+                for (int c = 0; c < channels; ++c)
+                    for (int i = 0; i < frames; ++i) {
+                        if (!std::isfinite(result[c][i]))
+                            return 22;
+                        peak = std::max(peak, double(std::abs(result[c][i])));
+                        error = std::max(error, double(std::abs(result[c][i] - source[c][i] * gains[n])));
+                    }
+                std::cout << rate << " Hz, input " << inputs[n] << ", host gain " << gains[n]
+                          << ", peak " << peak << ", error " << error << "\n";
+                if (error > 1e-5 || peak != inputs[n] * gains[n])
+                    return 23;
+            }
+        }
         controller.terminate();
         // Restore the state saved before the extra test; the next sample rate
         // must start with the same model values as the ordinary graph oracle.
