@@ -44,11 +44,25 @@ int main()
         bypass->addPoint(0, 0, index);
         bypass->addPoint(153, 1, index);
         graph::Values values;
+        std::array<int, count> modulationRank{};
+        modulationRank.fill(-1);
+        int modulated = 0;
+        constexpr std::array<int, 3> offsets{0, 47, 101};
+        auto depth = [](int rank, int point) {
+            if (point == 0)
+                return .5;
+            return (rank + point) % 2 == 0 ? .25 : .75;
+        };
         for (int i = 0; i < count; ++i) {
             auto &c = graph::controls[i];
             if (std::strcmp(graph::values[c.value].control, "bypass") == 0) {
                 changes.addParameterData(tags[i], index)->addPoint(0, 0, index);
                 values.at(c.value) = 0;
+            } else if (std::strncmp(graph::values[c.value].control, "modDepth_", 9) == 0) {
+                modulationRank[i] = modulated++;
+                auto *queue = changes.addParameterData(tags[i], index);
+                for (int point = 0; point < int(offsets.size()); ++point)
+                    queue->addPoint(offsets[point], depth(modulationRank[i], point), index);
             }
         }
         ProcessData d;
@@ -62,7 +76,23 @@ int main()
             return 3;
         graph::Executor executor(values, rate);
         float transport[3]{};
-        for (int start = 0; start < 153; start += graph::Frames) {
+        for (int start = 0; start < 153;) {
+            int length = std::min(graph::Frames, 153 - start);
+            if (modulated) {
+                for (int point = 0; point < int(offsets.size()); ++point) {
+                    if (start == offsets[point]) {
+                        for (int i = 0; i < count; ++i) {
+                            if (modulationRank[i] < 0)
+                                continue;
+                            const auto &c = graph::controls[i];
+                            values.at(c.value) = float(c.min + depth(modulationRank[i], point) * (c.max - c.min));
+                        }
+                    } else if (offsets[point] > start) {
+                        length = std::min(length, offsets[point] - start);
+                        break;
+                    }
+                }
+            }
             float *x[graph::inputCount]{};
             float *y[channels]{};
             for (int c = 0; c < channels; ++c) {
@@ -71,16 +101,18 @@ int main()
             }
             if constexpr (aux)
                 x[channels] = key ? side + start : nullptr;
-            if (!executor.process(x, y, channels, std::min(graph::Frames, 153 - start), transport))
+            if (!executor.process(x, y, channels, length, transport))
                 return 4;
+            start += length;
         }
-        double energy = 0;
+        double energy = 0, maxError = 0;
         for (int c = 0; c < channels; ++c)
             for (int i = 0; i < frames; ++i) {
                 float expected = i < 153 ? ref[c][i] : source[c][i];
                 if (!std::isfinite(result[c][i]) || !std::isfinite(expected)
                     || std::abs(result[c][i] - expected) > 1e-5f)
                     return 5;
+                maxError = std::max(maxError, double(std::abs(result[c][i] - expected)));
                 if (i < 153)
                     energy += result[c][i] * result[c][i];
             }
@@ -93,6 +125,18 @@ int main()
         if (controller.initialize(nullptr) != kResultOk || controller.setComponentState(&stream) != kResultOk
             || controller.getParamNormalized(0) != 1)
             return 7;
+        for (int i = 0; i < count; ++i) {
+            if (modulationRank[i] < 0)
+                continue;
+            const auto &c = graph::controls[i];
+            const double last = depth(modulationRank[i], int(offsets.size()) - 1);
+            if (controller.getParamNormalized(tags[i]) != last
+                || std::abs(controller.normalizedParamToPlain(tags[i], last) - (c.min + last * (c.max - c.min))) > 1e-5)
+                return 17;
+        }
+        if (modulated)
+            std::cout << rate << " Hz, modulation depth queues " << modulated
+                      << ", max error " << maxError << ", component state OK\n";
         // A separate published identity has wider normalized domains. Exercise
         // their exact endpoints via VST3 automation and prove no output ceiling.
         if (std::strcmp(MODEL_NAME, "LowEnd Extended") == 0) {
