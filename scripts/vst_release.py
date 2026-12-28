@@ -48,6 +48,13 @@ def verify(archive, digest, folder, warm, commit, run):
                     and z.getinfo("sources/WarmChannel.dsp").file_size, "Provenance JUCE incorrecte.")
             tests = "Essais DSP Faust et hôte JUCE réussis. Effet expérimental."
         else:
+            studio = f"{plugin}.vst3/Contents/x86_64-win/Studio/"
+            files = ("StudioWindow.exe", "Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "platforms/qwindows.dll")
+            require(all(studio + name in names and z.getinfo(studio + name).file_size for name in files),
+                    "Éditeur Qt incomplet.")
+            editor = z.read(studio + "StudioWindow.exe")
+            require(editor.startswith(b"MZ") and sha(editor) == p.get("editorSha256", "").lower(),
+                    "Empreinte de l’éditeur incorrecte.")
             data = z.read("model.json")
             model = json.loads(data)
             require(p["builder"] == commit and p["modelSha256"].lower() == sha(data)

@@ -53,7 +53,15 @@ jobs:
           names = [name] if name else sorted(p.parent.name for p in (ROOT/'vst').glob('*/model.json'))
           for n in names:
               folder(n)
-          print('models=' + json.dumps(names))
+          # Preserve the source revision of published models whose normalized
+          # parameter domains differ. Inputs still cannot select a source.
+          default_mixer = '0b8bf50a84a56c831c1701df4c8fd605f2ba0bf7'
+          historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
+          model_mixer = {
+              'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
+              'LowEnd Extended': '2ec7450fb83b30c63753028942ea7996717efaf4',
+          }
+          print('models=' + json.dumps([{'name': n, 'mixer_sha': model_mixer.get(n, default_mixer)} for n in names]))
           PY
   build:
     needs: select
@@ -62,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(needs.select.outputs.models) }}
+        include: ${{ fromJSON(needs.select.outputs.models) }}
     env:
       MODEL_NAME: ${{ matrix.name }}
       PYTHONUTF8: '1'
@@ -73,8 +81,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: timox/SCMixer
-          ref: e40fd929ab2fa681d67a7d2e543d105cc38c38f1
+          ref: ${{ matrix.mixer_sha }}
           path: mixer
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: timox/SCMixer
+          ref: 0b8bf50a84a56c831c1701df4c8fd605f2ba0bf7
+          path: probes
+          sparse-checkout: |
+            /experiments/qt-faust/Probe.h
+            /experiments/qt-faust/portable/*.h
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -95,6 +113,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          setup-python: false
+          cache: true
       - name: Préparer les outils du graphe commun
         working-directory: mixer
         shell: cmd
@@ -112,11 +136,15 @@ jobs:
           node ../generator/test_contract.mjs "../vst/$env:MODEL_NAME/model.json"
           Pop-Location
           python generator/generate.py "$env:MODEL_NAME" --scmixer mixer --tools mixer/win-bench/tools.json --fc mixer/fc --out generated
-          cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated"
+          cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated" "-DPROBE_DIR=$pwd/probes/experiments/qt-faust"
           cmake --build build --config Release --parallel 2
+          windeployqt --release --no-translations --no-compiler-runtime build/Release/Studio/StudioWindow.exe
           ctest --test-dir build -C Release --no-tests=error --verbose --output-log "$pwd/validator.txt"
           $bundle = "build/VST3/Release/$env:MODEL_NAME.vst3"
           $binary = "$bundle/Contents/x86_64-win/$env:MODEL_NAME.vst3"
+          Copy-Item build/Release/Studio "$bundle/Contents/x86_64-win/Studio" -Recurse
+          $editor = "$bundle/Contents/x86_64-win/Studio/StudioWindow.exe"
+          & $editor --test
           $hash = (Get-FileHash $binary).Hash
           New-Item -ItemType Directory artifact
           if (!(Select-String -Quiet -Path validator.txt -Pattern 'Result: [1-9][0-9]* tests passed, 0 tests failed')) { throw 'Missing successful Validator report' }
@@ -130,8 +158,9 @@ jobs:
           Copy-Item generated/work/build/faust/*.dsp artifact
           Copy-Item mixer/experiments/qt-faust/portable/Graph*.h artifact
           Copy-Item mixer/experiments/qt-faust/portable/NativeBiquad.h artifact
-          @{ binarySha256=$hash; modelSha256=(Get-FileHash artifact/model.json).Hash; builder=$env:GITHUB_SHA;
-             sdk=(git -C sdk rev-parse HEAD); sdkVersion='3.8.1'; mixer=(git -C mixer rev-parse HEAD);
+          Copy-Item probes/experiments/qt-faust/Probe.h artifact
+          @{ editorSha256=(Get-FileHash $editor).Hash; binarySha256=$hash; modelSha256=(Get-FileHash artifact/model.json).Hash; builder=$env:GITHUB_SHA;
+             sdk=(git -C sdk rev-parse HEAD); sdkVersion='3.8.1'; probe=(git -C probes rev-parse HEAD); mixer=(git -C mixer rev-parse HEAD);
              faustCollision=(git -C mixer/fc rev-parse HEAD); validator='passed'; faust='2.95.5' } |
              ConvertTo-Json | Set-Content artifact/provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

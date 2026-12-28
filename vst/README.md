@@ -1,6 +1,38 @@
 # Fabriquer un effet VST3 depuis le studio SCMixer
 
-Une définition exportée suffit. [LowEnd](LowEnd/model.json) est un exemple stéréo avec le profil Tight Kick. Le dossier reprend exactement le nom du modèle. Choisir un nom stable de 1 à 60 caractères, commençant par une lettre ou un chiffre ASCII. Les espaces internes, tirets et caractères de soulignement sont autorisés. Les noms de périphériques Windows sont réservés.
+## Renforcer une basse avec LowEnd Boost
+
+Insérez [LowEnd Boost](LowEnd%20Boost/model.json) sur une piste stéréo. L’ancien [LowEnd](LowEnd/model.json) reste disponible pour les projets qui utilisent le profil Tight Kick. Ce profil accentue l’attaque et atténue les notes tenues.
+
+1. Lancez une boucle avec la basse ou la grosse caisse. Si le signal frôle déjà 0 dBFS, réduisez le niveau **avant** le plugin de 6 à 9 dB.
+2. Balayez **Frequency** de 30 à 200 Hz. Essayez 50 Hz pour le sous-grave, 80 Hz pour le poids de la basse ou 110 Hz pour son corps.
+3. Ajustez **Boost** de 0 à +12 dB. Le réglage initial ajoute 6 dB à 80 Hz si le niveau le permet. Revenez à 0 dB pour comparer.
+4. Montez **Focus** pour cibler une note, baissez-le pour élargir le renfort. Le facteur Q va de 0,5 à 4 et démarre à 1,4.
+
+Le filtre en cloche renforce les fréquences présentes dans la piste. La protection mesure les deux canaux et réduit uniquement le renfort ajouté si une crête menace de dépasser 0,98 en amplitude. Elle maintient la réduction pendant 50 ms puis la relâche progressivement. Elle ne corrige ni un signal déjà saturé ni les crêtes interéchantillons. Sur un mix très fort, elle peut rendre le renfort presque inaudible.
+
+## LowEnd Extended
+
+Le modèle [LowEnd Extended](LowEnd%20Extended/model.json) reprend le Low End Faust
+de SC-DSP #12 avec huit paramètres et le profil Deep Bass existant. Punch et
+Sustain vont de −36 à +36 dB, le seuil de −72 à 0 dB et le ratio de 1:1 à
+100:1. La réduction de compression n'est plus plafonnée à 12 dB. La sortie
+flottante n'est pas protégée ni écrêtée ; le réglage de niveau reste manuel.
+Il s'agit d'une identité VST3 distincte, car les anciens états normalisés
+n'ont pas les mêmes domaines physiques. Les anciens LowEnd et LowEnd Boost
+restent inchangés et conservent leur révision de source dans le workflow.
+Le modèle Extended utilise le même générateur et moteur Faust ; aucun code
+de traitement n'est ajouté dans Builder. Le test hôte vérifie les domaines
+publiés et le dépassement de 0 dBFS via l'automation aux trois fréquences,
+puis le Validator officiel est exécuté comme pour tout autre modèle.
+
+## LowEnd Boost Extended
+
+[LowEnd Boost Extended](LowEnd%20Boost%20Extended/model.json) reprend la même cloche Faust stéréo sans calcul de protection, depuis SC-DSP #13. Frequency 20–500 Hz, Boost 0–36 dB et Focus 0,5–4 ; valeurs initiales 80 Hz, +6 dB, Q 1,4. Aucun gain caché ni plafond de sortie : les crêtes flottantes peuvent dépasser 0 dBFS. Le voyant CLIP de la maquette avertit sur la sortie, sans changer le signal. Les trois modèles historiques gardent leurs identités et leurs révisions. Le banc hôte vérifie les domaines physiques et le gain maximal automatisé à 44,1/48/96 kHz, puis le Validator officiel est exécuté.
+
+## Nommage
+
+Une définition exportée suffit. Le dossier reprend exactement le nom du modèle. Choisir un nom stable de 1 à 60 caractères, commençant par une lettre ou un chiffre ASCII. Les espaces internes, tirets et caractères de soulignement sont autorisés. Les noms de périphériques Windows sont réservés.
 
 ## Depuis le studio
 
@@ -8,7 +40,30 @@ Une définition exportée suffit. [LowEnd](LowEnd/model.json) est un exemple st�
 2. Dans Exporter, vérifier le dépôt et la branche. Pour conserver un modèle confidentiel, utiliser une copie privée. Le jeton du studio doit pouvoir lancer les Actions.
 3. Choisir **Déposer ou mettre à jour le modèle et compiler le VST3**. La définition est transmise par la même compression que les portables. La limite du studio est de 60 000 caractères compressés et encodés. Builder limite la décompression à 8 Mio.
 4. Suivre la demande dans les Actions du dépôt. Le job de fabrication ne peut que lire le dépôt. Après validation, le job de sauvegarde écrit uniquement `vst/<nom>/model.json` avec le jeton du workflow. Une branche protégée ou modifiée entre-temps peut refuser le dépôt. Aucun push forcé. Vérifier le résultat des deux jobs.
-5. Extraire le dossier complet `<nom>.vst3` de l’artefact Windows x64 dans le dossier VST3 de l’hôte et relancer son analyse. Le plugin utilise l’éditeur générique de l’hôte. La maquette est conservée dans le JSON, ses valeurs figées sont appliquées au graphe.
+5. Extraire le dossier complet `<nom>.vst3` de l’artefact Windows x64 dans le dossier VST3 de l’hôte et relancer son analyse. Ouvrir l’éditeur du plugin pour retrouver la maquette de l’atelier. Conserver le sous-dossier `Contents/x86_64-win/Studio` avec son exécutable et ses bibliothèques Qt.
+
+### Éditeur Windows
+
+Chaque vue VST3 héberge une surface SCMixer dans une fenêtre enfant de 900 × 600 pixels. Un processus Qt distinct par vue permet de garder les bibliothèques graphiques hors du processus audio. Un hôte qui interdit les processus enfants peut utiliser sa propre liste de paramètres. La cible Linux conserve l’éditeur générique.
+
+Les réglages passent par les ParamID existants. L’ouverture et le rappel d’une session appliquent les valeurs du contrôleur. La maquette conserve les onglets, les couleurs et les commandes définis dans l’atelier. L’état de contournement de chaque étage reste celui du modèle. Seul le contournement global est exposé par le plugin. Le voyant CLIP mémorise une crête d’échantillon ≥ 0 dBFS, même lorsque plusieurs observations arrivent ensemble. Il ne limite pas le signal. Les vumètres reçoivent les mesures de sortie et les points intermédiaires choisis dans la maquette. En contournement global, la sortie mesure le signal direct et les étages non exécutés reçoivent du silence.
+
+### Vérifications bloquantes de chaque fabrication Windows
+
+Le [contrat Data Exchange de VST 3.7.9](https://github.com/steinbergmedia/vst3_pluginterfaces/blob/master/vst/ivstdataexchange.h) sépare le traitement audio de la restitution graphique. Le processeur ouvre la file à l’activation et la ferme à la désactivation. Le contrôleur demande la remise des mesures sur le thread principal. En l’absence de cette API chez l’hôte, le SDK Steinberg assure le transport par IMessage. Une file pleine peut perdre une mesure graphique. Elle ne doit ni modifier le rendu ni faire attendre le processeur.
+
+| Essai | Défaut recherché |
+| --- | --- |
+| `steinberg_validator` | Échec de la suite officielle sur le bundle produit |
+| `host_render` | Écart de rendu, automation, état ou contournement |
+| `studio_bindings` | Commande sans liaison ou observation qui renvoie un geste |
+| `studio_window` | Perte de mesure via IMessage, geste incorrect ou échec de réouverture |
+| `studio_data_exchange` | Perte de mesure sur la file VST3 native |
+| `studio_meter_points` | Crête perdue entre blocs, mauvais canal, point ou retour au silence à 44,1, 48 et 96 kHz |
+
+Les deux essais de fenêtre vérifient la sortie effective du modèle puis un signal direct de crête 0,5 (−6,02 dBFS) après réouverture. Le rythme de publication est proche de 15 Hz. La sonde commune travaille par fenêtres de 64 échantillons, avec un historique de niveau de 400 ms arrondi au bloc le plus proche. Les coefficients des filtres suivent la fréquence de l’hôte. La révision de `Probe.h` figure dans la provenance, indépendamment de la révision du graphe des modèles historiques.
+
+Avant publication, ouvrir deux instances dans le DAW, modifier une commande sur la première, vérifier l’indépendance de la seconde, lire une automation, enregistrer puis rouvrir le projet et comparer les valeurs. Fermer puis rouvrir l’éditeur pendant la lecture. Vérifier la mise à l’échelle de l’écran utilisé.
 
 ## Depuis un fichier
 

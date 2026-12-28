@@ -45,7 +45,15 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     controls = generate_dsps(graph['defs'], out / 'work', out, tools['sclang'], tools['faust'],
                              tools['lib'], args.fc, vectorize=False)
-    tables = write_graph_data(graph, controls, out)
+    from profile_data import probe_points
+    points = probe_points(graph, data['layout'])
+    tables = write_graph_data(graph, controls, out, points)
+    (out / 'MeterConfig.h').write_text(
+        f'namespace studio {{ inline constexpr int meterPoints = {len(points)}; }}\n')
+    studio = {k: data[k] for k in ('graph', 'layout', 'modelName')}
+    studio['keys'] = [tables['keys'][c['value']] for c in tables['controls']]
+    studio['eq'] = json.loads((args.scmixer / 'engine/src/contract/portable-eq.json').read_bytes())
+    (out / 'studio.json').write_text(json.dumps(studio, allow_nan=False), encoding='utf8')
     ids = []
     for control in tables['controls']:
         key = tables['keys'][control['value']]

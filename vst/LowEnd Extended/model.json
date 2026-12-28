@@ -1,0 +1,191 @@
+{
+  "format": "scmixer.mixer.v3",
+  "deliveryTarget": "vst3",
+  "hostContent": {
+    "deliveryTarget": "vst3",
+    "lanes": [
+      {
+        "kind": "host",
+        "id": "host-main",
+        "name": "Signal hôte",
+        "revision": 1,
+        "width": 2,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-63d6fc77-3573-448b-b4f7-779ace0c627e",
+            "effect": "faust.lowend",
+            "sourceSha256": "182b71113ace99b2915e1cf1c898bbd559afa8d2c23232dacd03021bf7167611",
+            "profile": "Deep Bass",
+            "values": {
+              "crossover": 100,
+              "punch": 0,
+              "sustain": 4,
+              "threshold": -12,
+              "ratio": 4,
+              "detectorAttack": 65,
+              "detectorRelease": 180,
+              "mix": 100
+            },
+            "bypass": false,
+            "custom": true
+          }
+        ],
+        "destinations": []
+      }
+    ]
+  },
+  "modelName": "LowEnd Extended",
+  "model": {
+    "id": "preset-1",
+    "revision": "28f1daecaa53a70659f42c7a362292cabe26fe5fa81f25e86f8da4f67c152031",
+    "layoutRevision": "f0a7ed69023d5bacc6de241d7dcaeec43b3390b63c35c57ee3def7bbc6342ac5"
+  },
+  "graph": {
+    "format": "scmixer.graph.v1",
+    "order": [
+      "host-main"
+    ],
+    "lanes": [
+      {
+        "id": "host-main",
+        "name": "Signal hôte",
+        "kind": "source",
+        "width": 2,
+        "busCount": 0,
+        "ops": [
+          {
+            "kind": "faust",
+            "id": "step-63d6fc77-3573-448b-b4f7-779ace0c627e",
+            "bus": 0,
+            "args": {
+              "crossover": 100,
+              "punch": 0,
+              "sustain": 4,
+              "threshold": -12,
+              "ratio": 4,
+              "detectorAttack": 65,
+              "detectorRelease": 180,
+              "mix": 100
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "faust.lowend",
+            "familyName": "Low End",
+            "sheet": {
+              "scope": "lane",
+              "stage": "faust.lowend"
+            },
+            "controls": [
+              {
+                "control": "crossover",
+                "label": "crossover",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "log": true,
+                "unit": "Hz",
+                "group": "main"
+              },
+              {
+                "control": "detectorAttack",
+                "label": "detectorAttack",
+                "type": "number",
+                "min": 15,
+                "max": 100,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "detectorRelease",
+                "label": "detectorRelease",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "mix",
+                "label": "mix",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "unit": "%",
+                "group": "main"
+              },
+              {
+                "control": "punch",
+                "label": "punch",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "ratio",
+                "label": "ratio",
+                "type": "number",
+                "min": 1,
+                "max": 100,
+                "group": "main"
+              },
+              {
+                "control": "sustain",
+                "label": "sustain",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "threshold",
+                "label": "threshold",
+                "type": "number",
+                "min": -72,
+                "max": 0,
+                "unit": "dB",
+                "group": "main"
+              }
+            ]
+          }
+        ],
+        "destinations": []
+      }
+    ],
+    "defs": [
+      {
+        "name": "faust.lowend",
+        "width": 2,
+        "faust": {
+          "id": "faust.lowend",
+          "sourceSha256": "182b71113ace99b2915e1cf1c898bbd559afa8d2c23232dacd03021bf7167611"
+        }
+      }
+    ],
+    "host": {
+      "input": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "output": {
+        "lane": "host-main",
+        "width": 2
+      }
+    }
+  },
+  "layout": {
+    "interface": {
+      "tabs": [
+        "Signal hôte"
+      ],
+      "blocks": {
+        "s0": {
+          "tab": 1
+        }
+      }
+    }
+  }
+}

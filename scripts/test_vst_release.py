@@ -43,11 +43,24 @@ class VstRelease(unittest.TestCase):
                         model.parent.mkdir(parents=True)
                         model.write_bytes(data)
                         z.writestr("model.json", data)
+                        studio = f"{plugin}.vst3/Contents/x86_64-win/Studio/"
+                        for file in ("StudioWindow.exe", "Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll",
+                                     "platforms/qwindows.dll"):
+                            z.writestr(studio + file, b"MZpanel")
+                        p["editorSha256"] = release.sha(b"MZpanel")
                         z.writestr("validator.txt", "Result: 47 tests passed, 0 tests failed\n100% tests passed")
                         p.update(builder="abc", modelSha256=release.sha(data), validator="passed")
                     z.writestr("provenance.json", json.dumps(p))
                 digest = "sha256:" + release.sha(archive.read_bytes())
                 self.assertEqual(release.verify(archive, digest, name, warm, "abc", "42")[0], plugin)
+                if not warm:
+                    bad = Path(tmp) / "incomplete.zip"
+                    with zipfile.ZipFile(archive) as source, zipfile.ZipFile(bad, "w") as target:
+                        for path in source.namelist():
+                            if not path.endswith("qwindows.dll"):
+                                target.writestr(path, source.read(path))
+                    with self.assertRaisesRegex(ValueError, "Éditeur Qt incomplet"):
+                        release.verify(bad, "sha256:" + release.sha(bad.read_bytes()), name, warm, "abc", "42")
                 for bad_hash, bad_commit in [("wrong", "abc"), (digest, "other")]:
                     with self.assertRaises(ValueError):
                         release.verify(archive, bad_hash, name, warm, bad_commit, "42")
