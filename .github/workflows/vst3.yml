@@ -3,6 +3,14 @@ run-name: VST3 · ${{ inputs.model_name || 'Bibliothèque' }} · ${{ inputs.requ
 on:
   workflow_dispatch:
     inputs:
+      draft:
+        description: Créer un brouillon sur main après les tests (publication manuelle)
+        type: boolean
+        default: false
+      release_version:
+        description: Version de distribution propre à cet effet (si brouillon)
+        type: string
+        default: "1.0.0"
       model_name:
         description: Dossier dans vst/
         required: true
@@ -16,7 +24,7 @@ on:
   push:
     paths: ['vst/*/model.json']
   pull_request:
-    paths: ['vst/*/model.json', 'generator/**', '.github/workflows/vst3.yml']
+    paths: ['vst/*/model.json', 'generator/**', '.github/workflows/vst3.yml', 'scripts/*vst_release.py']
 permissions:
   contents: read
 jobs:
@@ -28,6 +36,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Vérifier la demande de brouillon
+        if: inputs.draft && (github.ref != 'refs/heads/main' || inputs.model != '' || inputs.model_name == '')
+        run: echo 'Un brouillon exige un modèle enregistré sur main, sans envoi direct.' >&2; exit 1
+      - run: python3 -B scripts/test_vst_release.py
       - id: list
         env:
           MODEL_NAME: ${{ inputs.model_name }}
@@ -149,3 +161,22 @@ jobs:
             git commit -m "VST3 · $MODEL_NAME"
             git push origin "HEAD:$GITHUB_REF"
           fi
+
+  draft:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Vérifier le ZIP et joindre sa somme SHA-256 au brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLDER: ${{ inputs.model_name }}
+          PLUGIN_KIND: studio
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: python3 -B scripts/vst_release.py
