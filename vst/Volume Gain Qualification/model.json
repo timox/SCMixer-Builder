@@ -1,0 +1,400 @@
+{
+  "format": "scmixer.mixer.v3",
+  "deliveryTarget": "vst3",
+  "hostContent": {
+    "deliveryTarget": "vst3",
+    "lanes": [
+      {
+        "kind": "host",
+        "id": "host-main",
+        "name": "Signal hôte",
+        "revision": 1,
+        "width": 2,
+        "steps": [
+          {
+            "id": "step-1695754e-3fbe-43d8-87ab-38c36b51fa72",
+            "bypass": false,
+            "type": "processing",
+            "stage": "lp",
+            "model": "LPF",
+            "variantId": "variant-f208c0ef-8022-4c12-90b2-337aefbb218c",
+            "settings": {
+              "inserted": true,
+              "enabled": true,
+              "model": "LPF",
+              "freq": 1,
+              "minHz": 20,
+              "maxHz": 20000,
+              "q": 1,
+              "gain": 2,
+              "mul": 1,
+              "add": 0,
+              "controlLag": 0
+            },
+            "custom": true,
+            "scope": "source",
+            "variant": {
+              "id": "variant-f208c0ef-8022-4c12-90b2-337aefbb218c",
+              "scope": "source",
+              "stage": "lp",
+              "model": "LPF",
+              "name": "SC-DSP - Volume seul",
+              "note": "Un seul gain, commun aux canaux traités. Multiplie chaque échantillon par le volume sans modifier le routage. La plage et le départ reprennent le volume de Mix. Aucun lissage supplémentaire. · SC-DSP 1.4.2 · scmixer.volume · SCMixer · GPL-3.0 · SCMixer · commande de volume",
+              "native": false,
+              "settings": {
+                "inserted": true,
+                "enabled": true,
+                "model": "LPF",
+                "freq": 1,
+                "minHz": 20,
+                "maxHz": 20000,
+                "q": 1,
+                "gain": 2,
+                "mul": 1,
+                "add": 0,
+                "controlLag": 0
+              },
+              "formula": "dry * volume",
+              "controls": [
+                {
+                  "name": "volume",
+                  "min": 0,
+                  "max": 1,
+                  "default": 1
+                }
+              ],
+              "def": "mx_variant_f208c0ef80224c1290b2337aefbb218c_78a8df380708_{width}"
+            }
+          },
+          {
+            "id": "step-4eba0a94-e0c9-496a-b7e9-acf22a00f0c5",
+            "bypass": false,
+            "type": "processing",
+            "stage": "lp",
+            "model": "LPF",
+            "variantId": "variant-f208c0ef-8022-4c12-90b2-337aefbb218c",
+            "settings": {
+              "inserted": true,
+              "enabled": true,
+              "model": "LPF",
+              "freq": 1,
+              "minHz": 20,
+              "maxHz": 20000,
+              "q": 1,
+              "gain": 2,
+              "mul": 1,
+              "add": 0,
+              "controlLag": 0
+            },
+            "custom": true,
+            "scope": "source",
+            "variant": {
+              "id": "variant-f208c0ef-8022-4c12-90b2-337aefbb218c",
+              "scope": "source",
+              "stage": "lp",
+              "model": "LPF",
+              "name": "SC-DSP - Volume seul",
+              "note": "Un seul gain, commun aux canaux traités. Multiplie chaque échantillon par le volume sans modifier le routage. La plage et le départ reprennent le volume de Mix. Aucun lissage supplémentaire. · SC-DSP 1.4.2 · scmixer.volume · SCMixer · GPL-3.0 · SCMixer · commande de volume",
+              "native": false,
+              "settings": {
+                "inserted": true,
+                "enabled": true,
+                "model": "LPF",
+                "freq": 1,
+                "minHz": 20,
+                "maxHz": 20000,
+                "q": 1,
+                "gain": 2,
+                "mul": 1,
+                "add": 0,
+                "controlLag": 0
+              },
+              "formula": "dry * volume",
+              "controls": [
+                {
+                  "name": "volume",
+                  "min": 0,
+                  "max": 8,
+                  "default": 1
+                }
+              ],
+              "def": "mx_variant_f208c0ef80224c1290b2337aefbb218c_c53fcb251b7c_{width}"
+            }
+          },
+          {
+            "id": "step-519ca042-2586-4669-a8b5-0e520a959b26",
+            "bypass": false,
+            "type": "processing",
+            "stage": "lp",
+            "model": "LPF",
+            "variantId": "variant-f208c0ef-8022-4c12-90b2-337aefbb218c",
+            "settings": {
+              "inserted": true,
+              "enabled": true,
+              "model": "LPF",
+              "freq": 1,
+              "minHz": 20,
+              "maxHz": 20000,
+              "q": 1,
+              "gain": 2,
+              "mul": 1,
+              "add": 0,
+              "controlLag": 0
+            },
+            "custom": true,
+            "scope": "source",
+            "variant": {
+              "id": "variant-f208c0ef-8022-4c12-90b2-337aefbb218c",
+              "scope": "source",
+              "stage": "lp",
+              "model": "LPF",
+              "name": "SC-DSP - Volume seul",
+              "note": "Un seul gain, commun aux canaux traités. Multiplie chaque échantillon par le volume sans modifier le routage. La plage et le départ reprennent le volume de Mix. Aucun lissage supplémentaire. · SC-DSP 1.4.2 · scmixer.volume · SCMixer · GPL-3.0 · SCMixer · commande de volume",
+              "native": false,
+              "settings": {
+                "inserted": true,
+                "enabled": true,
+                "model": "LPF",
+                "freq": 1,
+                "minHz": 20,
+                "maxHz": 20000,
+                "q": 1,
+                "gain": 2,
+                "mul": 1,
+                "add": 0,
+                "controlLag": 0
+              },
+              "formula": "dry * volume",
+              "controls": [
+                {
+                  "name": "volume",
+                  "min": 0,
+                  "max": 64,
+                  "default": 1
+                }
+              ],
+              "def": "mx_variant_f208c0ef80224c1290b2337aefbb218c_0152fb890dac_{width}"
+            }
+          }
+        ],
+        "destinations": []
+      }
+    ]
+  },
+  "modelName": "Volume Gain Qualification",
+  "model": {
+    "id": "preset-1",
+    "revision": "65a5de3aa7a357d2bf440d76f94272e6a9286b06024a283dc39b23a28ff34add",
+    "layoutRevision": "f0a7ed69023d5bacc6de241d7dcaeec43b3390b63c35c57ee3def7bbc6342ac5"
+  },
+  "graph": {
+    "format": "scmixer.graph.v1",
+    "order": [
+      "host-main"
+    ],
+    "lanes": [
+      {
+        "id": "host-main",
+        "name": "Signal hôte",
+        "kind": "source",
+        "width": 2,
+        "busCount": 0,
+        "ops": [
+          {
+            "kind": "lpLPF",
+            "id": "step-1695754e-3fbe-43d8-87ab-38c36b51fa72",
+            "bus": 0,
+            "args": {
+              "enabled": 1,
+              "freq": 1,
+              "minHz": 20,
+              "maxHz": 20000,
+              "q": 1,
+              "gain": 2,
+              "mul": 1,
+              "add": 0,
+              "controlLag": 0,
+              "mxVar0": 1
+            },
+            "definition": "mx_variant_f208c0ef80224c1290b2337aefbb218c_78a8df380708_{width}",
+            "inserted": true,
+            "def": 0,
+            "family": "variant.f208c0ef80224c1290b2337aefbb218c",
+            "familyName": "SC-DSP - Volume seul",
+            "sheet": {
+              "scope": "lane",
+              "stage": "scmixer.volume"
+            },
+            "controls": [
+              {
+                "control": "mxVar0",
+                "label": "volume",
+                "type": "number",
+                "min": 0,
+                "max": 1,
+                "group": "main"
+              }
+            ]
+          },
+          {
+            "kind": "lpLPF",
+            "id": "step-4eba0a94-e0c9-496a-b7e9-acf22a00f0c5",
+            "bus": 0,
+            "args": {
+              "enabled": 1,
+              "freq": 1,
+              "minHz": 20,
+              "maxHz": 20000,
+              "q": 1,
+              "gain": 2,
+              "mul": 1,
+              "add": 0,
+              "controlLag": 0,
+              "mxVar0": 1
+            },
+            "definition": "mx_variant_f208c0ef80224c1290b2337aefbb218c_c53fcb251b7c_{width}",
+            "inserted": true,
+            "def": 1,
+            "family": "variant.f208c0ef80224c1290b2337aefbb218cc53fcb251b7c",
+            "familyName": "SC-DSP - Volume seul · 0–8×",
+            "sheet": {
+              "scope": "lane",
+              "stage": "scmixer.volume"
+            },
+            "controls": [
+              {
+                "control": "mxVar0",
+                "label": "volume",
+                "type": "number",
+                "min": 0,
+                "max": 8,
+                "group": "main"
+              }
+            ]
+          },
+          {
+            "kind": "lpLPF",
+            "id": "step-519ca042-2586-4669-a8b5-0e520a959b26",
+            "bus": 0,
+            "args": {
+              "enabled": 1,
+              "freq": 1,
+              "minHz": 20,
+              "maxHz": 20000,
+              "q": 1,
+              "gain": 2,
+              "mul": 1,
+              "add": 0,
+              "controlLag": 0,
+              "mxVar0": 1
+            },
+            "definition": "mx_variant_f208c0ef80224c1290b2337aefbb218c_0152fb890dac_{width}",
+            "inserted": true,
+            "def": 2,
+            "family": "variant.f208c0ef80224c1290b2337aefbb218c0152fb890dac",
+            "familyName": "SC-DSP - Volume seul · 0–64×",
+            "sheet": {
+              "scope": "lane",
+              "stage": "scmixer.volume"
+            },
+            "controls": [
+              {
+                "control": "mxVar0",
+                "label": "volume",
+                "type": "number",
+                "min": 0,
+                "max": 64,
+                "group": "main"
+              }
+            ]
+          }
+        ],
+        "destinations": []
+      }
+    ],
+    "defs": [
+      {
+        "name": "mx_variant_f208c0ef80224c1290b2337aefbb218c_78a8df380708_2",
+        "width": 2,
+        "variant": {
+          "scope": "source",
+          "stage": "lp",
+          "model": "LPF",
+          "def": "mx_variant_f208c0ef80224c1290b2337aefbb218c_78a8df380708_{width}",
+          "formula": "dry * volume",
+          "controls": [
+            {
+              "name": "volume",
+              "min": 0,
+              "max": 1,
+              "default": 1
+            }
+          ],
+          "name": "SC-DSP - Volume seul"
+        }
+      },
+      {
+        "name": "mx_variant_f208c0ef80224c1290b2337aefbb218c_c53fcb251b7c_2",
+        "width": 2,
+        "variant": {
+          "scope": "source",
+          "stage": "lp",
+          "model": "LPF",
+          "def": "mx_variant_f208c0ef80224c1290b2337aefbb218c_c53fcb251b7c_{width}",
+          "formula": "dry * volume",
+          "controls": [
+            {
+              "name": "volume",
+              "min": 0,
+              "max": 8,
+              "default": 1
+            }
+          ],
+          "name": "SC-DSP - Volume seul"
+        }
+      },
+      {
+        "name": "mx_variant_f208c0ef80224c1290b2337aefbb218c_0152fb890dac_2",
+        "width": 2,
+        "variant": {
+          "scope": "source",
+          "stage": "lp",
+          "model": "LPF",
+          "def": "mx_variant_f208c0ef80224c1290b2337aefbb218c_0152fb890dac_{width}",
+          "formula": "dry * volume",
+          "controls": [
+            {
+              "name": "volume",
+              "min": 0,
+              "max": 64,
+              "default": 1
+            }
+          ],
+          "name": "SC-DSP - Volume seul"
+        }
+      }
+    ],
+    "host": {
+      "input": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "output": {
+        "lane": "host-main",
+        "width": 2
+      }
+    }
+  },
+  "layout": {
+    "interface": {
+      "tabs": [
+        "Signal hôte"
+      ],
+      "blocks": {
+        "s0": {
+          "tab": 1
+        }
+      }
+    }
+  }
+}

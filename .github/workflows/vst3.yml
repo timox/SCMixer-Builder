@@ -55,7 +55,7 @@ jobs:
               folder(n)
           # Preserve the source revision of published models whose normalized
           # parameter domains differ. Inputs still cannot select a source.
-          default_mixer = 'dec0b34bb58db5fdcdef4eeb7b6fd46177617530'
+          default_mixer = '376fbcb02154c5af1783109e5a412fd581691464'
           historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
           model_mixer = {
               'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
