@@ -1,0 +1,213 @@
+{
+  "format": "scmixer.mixer.v3",
+  "deliveryTarget": "vst3",
+  "hostContent": {
+    "deliveryTarget": "vst3",
+    "lanes": [
+      {
+        "kind": "host",
+        "id": "host-main",
+        "name": "Signal hôte",
+        "revision": 1,
+        "width": 2,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-9b44d064-5b26-4203-8901-da1b2c0057f6",
+            "effect": "scvst.direct.filtre-et-niveau",
+            "sourceSha256": "95582e615e62c028266dac7ec7ac3194698d0cd59ff275521ef0a257ece55218",
+            "modulation": [
+              {
+                "source": "envelope",
+                "parameter": "frequence",
+                "attackMs": 10,
+                "releaseMs": 100,
+                "depth": 952
+              },
+              {
+                "source": "lfo",
+                "parameter": "gain",
+                "rateHz": 17,
+                "depth": 0.08
+              }
+            ],
+            "values": {
+              "frequence": 100,
+              "gain": 0
+            },
+            "bypass": false,
+            "custom": true
+          }
+        ],
+        "destinations": []
+      }
+    ]
+  },
+  "modelName": "Direct Filter Precision Qualification",
+  "model": {
+    "id": "preset-1",
+    "revision": "31ff35b7c8d17b216b32dece2a6bf8f668b7e6aa6b85de2084cc218755601cb3",
+    "layoutRevision": "5baaa8bbdba1328ffb09947f54bedb8bd0a82133cfee989140129f389d3696b0"
+  },
+  "graph": {
+    "format": "scmixer.graph.v1",
+    "order": [
+      "host-main"
+    ],
+    "lanes": [
+      {
+        "id": "host-main",
+        "name": "Signal hôte",
+        "kind": "source",
+        "width": 2,
+        "busCount": 0,
+        "ops": [
+          {
+            "kind": "faust",
+            "id": "step-9b44d064-5b26-4203-8901-da1b2c0057f6",
+            "bus": 0,
+            "args": {
+              "frequence": 100,
+              "gain": 0,
+              "modDepth_frequence": 952,
+              "modDepth_gain": 0.08
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "scvst.direct.filtre-et-niveau",
+            "familyName": "Direct - Filtre et niveau",
+            "sheet": {
+              "scope": "lane",
+              "stage": "scvst.direct.filtre-et-niveau"
+            },
+            "controls": [
+              {
+                "control": "frequence",
+                "label": "frequence",
+                "type": "number",
+                "min": 100,
+                "max": 12000,
+                "group": "main"
+              },
+              {
+                "control": "gain",
+                "label": "gain",
+                "type": "number",
+                "min": 0,
+                "max": 1,
+                "group": "main"
+              },
+              {
+                "control": "modDepth_frequence",
+                "label": "Profondeur · frequence",
+                "type": "number",
+                "min": -11900,
+                "max": 11900,
+                "group": "modulation"
+              },
+              {
+                "control": "modDepth_gain",
+                "label": "Profondeur · gain",
+                "type": "number",
+                "min": -1,
+                "max": 1,
+                "group": "modulation"
+              }
+            ]
+          }
+        ],
+        "destinations": []
+      }
+    ],
+    "defs": [
+      {
+        "name": "scvst.direct.filtre-et-niveau",
+        "width": 2,
+        "faust": {
+          "id": "scvst.direct.filtre-et-niveau",
+          "sourceSha256": "95582e615e62c028266dac7ec7ac3194698d0cd59ff275521ef0a257ece55218",
+          "modulation": [
+            {
+              "source": "envelope",
+              "parameter": "frequence",
+              "attackMs": 10,
+              "releaseMs": 100
+            },
+            {
+              "source": "lfo",
+              "parameter": "gain",
+              "rateHz": 17
+            }
+          ]
+        }
+      }
+    ],
+    "host": {
+      "input": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "output": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "sidechain": {
+        "lane": "host-main",
+        "width": 1
+      }
+    }
+  },
+  "layout": {
+    "interface": {
+      "tabs": [
+        "Signal hôte"
+      ],
+      "blocks": {
+        "s0": {
+          "tab": 1
+        }
+      },
+      "pages": {
+        "0": {
+          "columns": 8,
+          "elements": {
+            "#1": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-9b44d064-5b26-4203-8901-da1b2c0057f6",
+              "control": "scvst.direct.filtre-et-niveau.frequence",
+              "render": "knob"
+            },
+            "#2": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-9b44d064-5b26-4203-8901-da1b2c0057f6",
+              "control": "scvst.direct.filtre-et-niveau.gain",
+              "render": "knob"
+            },
+            "#3": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-9b44d064-5b26-4203-8901-da1b2c0057f6",
+              "control": "scvst.direct.filtre-et-niveau.modDepth_frequence",
+              "render": "knob"
+            },
+            "#4": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-9b44d064-5b26-4203-8901-da1b2c0057f6",
+              "control": "scvst.direct.filtre-et-niveau.modDepth_gain",
+              "render": "knob"
+            },
+            "#5": {
+              "kind": "meter",
+              "lane": "s0",
+              "at": "end",
+              "shape": "numeric"
+            }
+          }
+        }
+      }
+    }
+  }
+}
