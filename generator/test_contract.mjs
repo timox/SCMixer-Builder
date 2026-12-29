@@ -25,7 +25,7 @@ try {
   tampered.graph.host.output.width = 3;
   run(tampered, false);
   const unknown = structuredClone(sample);
-  unknown.hostContent.lanes[0].steps[0].type = 'laneFile';
+  unknown.hostContent.lanes[0].steps.push({ type: 'laneFile' });
   run(unknown, false);
   console.log(dependency);
 } finally {

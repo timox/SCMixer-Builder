@@ -26,10 +26,12 @@ using namespace Steinberg;
 using namespace Steinberg::Vst;
 namespace {
 constexpr int channels = graph::outputCount;
-constexpr bool aux = graph::inputCount == channels + 1;
+constexpr int auxChannels = graph::inputCount - channels;
+constexpr bool aux = auxChannels > 0;
+constexpr auto auxLayout = auxChannels == 2 ? SpeakerArr::kStereo : SpeakerArr::kMono;
 constexpr auto layout = channels == 1 ? SpeakerArr::kMono : SpeakerArr::kStereo;
 static_assert(graph::hostLane >= 0 && graph::portCount == 0 && (channels == 1 || channels == 2));
-static_assert(graph::inputCount == channels + int(aux));
+static_assert(auxChannels >= 0 && auxChannels <= 2);
 constexpr int count = graph::controlCount;
 constexpr int parameterCount = count + int(extras.size());
 constexpr int stateVersion = extras.empty() ? 1 : 2;
@@ -303,14 +305,14 @@ public:
             return r;
         addAudioInput(STR16("Input"), layout);
         if (aux)
-            addAudioInput(STR16("Sidechain"), SpeakerArr::kMono, kAux, 0);
+            addAudioInput(STR16("Sidechain"), auxLayout, kAux, 0);
         addAudioOutput(STR16("Output"), layout);
         return kResultOk;
     }
     tresult PLUGIN_API setBusArrangements(SpeakerArrangement *in, int32 ni, SpeakerArrangement *out, int32 no) override
     {
         if (!in || !out || ni != 1 + aux || no != 1 || in[0] != layout || out[0] != layout
-            || (aux && in[1] != SpeakerArr::kMono))
+            || (aux && in[1] != auxLayout))
             return kResultFalse;
         return AudioEffect::setBusArrangements(in, ni, out, no);
     }
@@ -416,10 +418,14 @@ public:
                 out[c] = d.outputs[0].channelBuffers32[c] + start;
             }
             if constexpr (aux) {
-                if (d.numInputs > 1 && audioInputs.at(1)->isActive() && d.inputs[1].numChannels == 1
-                    && !(d.inputs[1].silenceFlags & 1) && d.inputs[1].channelBuffers32
-                    && d.inputs[1].channelBuffers32[0])
-                    in[channels] = d.inputs[1].channelBuffers32[0] + start;
+                if (d.numInputs > 1 && audioInputs.at(1)->isActive()) {
+                    const auto &bus = d.inputs[1];
+                    if (bus.numChannels != auxChannels)
+                        return kResultFalse;
+                    for (int c = 0; c < auxChannels; ++c)
+                        if (bus.channelBuffers32 && bus.channelBuffers32[c] && !(bus.silenceFlags & (1ULL << c)))
+                            in[channels + c] = bus.channelBuffers32[c] + start;
+                }
             }
             float transport[3] = {0, 0, 0};
             const auto *ctx = d.processContext;

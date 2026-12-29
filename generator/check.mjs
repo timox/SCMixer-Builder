@@ -13,7 +13,11 @@ const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 assert.equal(data.format, 'scmixer.mixer.v3');
 assert.equal(data.deliveryTarget, 'vst3');
 assert.equal(data.modelName, process.argv[3]);
-const content = HostContent.parse(data.hostContent);
+// Historical releases pin revisions that predate circuit-model.js.
+const contract = data.hostContent?.lanes?.some(lane => lane.kind === 'entry')
+  ? (await load('circuit-model')).CircuitContent : HostContent;
+const content = contract.parse(data.hostContent);
+assert.equal(content.deliveryTarget, 'vst3');
 const { graph } = portableModel({ content });
 const draft = LayoutSave.parse({
   revision: data.model.revision,
