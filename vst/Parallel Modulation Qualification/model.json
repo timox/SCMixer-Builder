@@ -1,0 +1,695 @@
+{
+  "format": "scmixer.mixer.v3",
+  "deliveryTarget": "vst3",
+  "hostContent": {
+    "deliveryTarget": "vst3",
+    "lanes": [
+      {
+        "kind": "host",
+        "id": "host-main",
+        "name": "Signal hôte",
+        "revision": 1,
+        "width": 2,
+        "steps": [
+          {
+            "id": "step-a80943cd-f7f7-45ac-b4f4-66f840538645",
+            "bypass": false,
+            "type": "splitter",
+            "mode": "copy",
+            "bands": [
+              {
+                "laneId": "band-362c7425-8d02-4138-8a8a-71b7277c25ad",
+                "fromHz": 0,
+                "toHz": 24000
+              },
+              {
+                "laneId": "band-7745f21e-549c-4c9d-9e9f-bddfd86f9250",
+                "fromHz": 0,
+                "toHz": 24000
+              }
+            ]
+          },
+          {
+            "id": "step-668e0e2d-9e2f-4e63-a4ea-e1b1ab0773d9",
+            "bypass": false,
+            "type": "sum",
+            "splitterId": "step-a80943cd-f7f7-45ac-b4f4-66f840538645"
+          },
+          {
+            "id": "step-e856c2b9-d9f4-4479-9c60-73b039872607",
+            "bypass": false,
+            "type": "splitter",
+            "mode": "copy",
+            "bands": [
+              {
+                "laneId": "band-43adbee8-f6ad-4ab0-b1de-fa7565839ec9",
+                "fromHz": 0,
+                "toHz": 24000
+              },
+              {
+                "laneId": "band-fdd7e379-ebc9-40b7-8089-14964715b0d0",
+                "fromHz": 0,
+                "toHz": 24000
+              }
+            ]
+          },
+          {
+            "id": "step-a8ab5592-77fd-480c-871a-64928811293b",
+            "bypass": false,
+            "type": "sum",
+            "splitterId": "step-e856c2b9-d9f4-4479-9c60-73b039872607"
+          }
+        ],
+        "destinations": []
+      },
+      {
+        "id": "band-362c7425-8d02-4138-8a8a-71b7277c25ad",
+        "name": "Sec",
+        "revision": 1,
+        "steps": [],
+        "kind": "band",
+        "splitterId": "step-a80943cd-f7f7-45ac-b4f4-66f840538645",
+        "destinations": []
+      },
+      {
+        "id": "band-7745f21e-549c-4c9d-9e9f-bddfd86f9250",
+        "name": "Traité",
+        "revision": 1,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-61325e1c-cd3a-49b3-b54a-dae19cb81552",
+            "effect": "faust.lowend",
+            "sourceSha256": "182b71113ace99b2915e1cf1c898bbd559afa8d2c23232dacd03021bf7167611",
+            "profile": "Deep Bass",
+            "modulation": [
+              {
+                "source": "envelope",
+                "parameter": "punch",
+                "attackMs": 10,
+                "releaseMs": 100,
+                "depth": 10
+              },
+              {
+                "source": "lfo",
+                "parameter": "sustain",
+                "rateHz": 17,
+                "depth": 3
+              }
+            ],
+            "values": {
+              "crossover": 100,
+              "punch": 0,
+              "sustain": 4,
+              "threshold": -12,
+              "ratio": 4,
+              "detectorAttack": 65,
+              "detectorRelease": 180,
+              "mix": 100
+            },
+            "bypass": false,
+            "custom": true
+          }
+        ],
+        "kind": "band",
+        "splitterId": "step-a80943cd-f7f7-45ac-b4f4-66f840538645",
+        "destinations": []
+      },
+      {
+        "id": "band-43adbee8-f6ad-4ab0-b1de-fa7565839ec9",
+        "name": "Sec",
+        "revision": 1,
+        "steps": [],
+        "kind": "band",
+        "splitterId": "step-e856c2b9-d9f4-4479-9c60-73b039872607",
+        "destinations": []
+      },
+      {
+        "id": "band-fdd7e379-ebc9-40b7-8089-14964715b0d0",
+        "name": "Traité",
+        "revision": 1,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-4168200a-d539-44f8-b24d-0aa01c2c0c4f",
+            "effect": "faust.lowend",
+            "sourceSha256": "182b71113ace99b2915e1cf1c898bbd559afa8d2c23232dacd03021bf7167611",
+            "profile": "Tight Kick",
+            "modulation": [
+              {
+                "source": "envelope",
+                "parameter": "punch",
+                "attackMs": 10,
+                "releaseMs": 100,
+                "depth": -12
+              },
+              {
+                "source": "lfo",
+                "parameter": "sustain",
+                "rateHz": 17,
+                "depth": -2
+              }
+            ],
+            "values": {
+              "crossover": 120,
+              "punch": 3,
+              "sustain": -3,
+              "threshold": -12,
+              "ratio": 2,
+              "detectorAttack": 45,
+              "detectorRelease": 120,
+              "mix": 100
+            },
+            "bypass": false,
+            "custom": true
+          }
+        ],
+        "kind": "band",
+        "splitterId": "step-e856c2b9-d9f4-4479-9c60-73b039872607",
+        "destinations": []
+      }
+    ]
+  },
+  "modelName": "Parallel Modulation Qualification",
+  "model": {
+    "id": "preset-1",
+    "revision": "be233ff8a2d14b70c14e049174431999180500661cdfc10f62853fc84434a91a",
+    "layoutRevision": "fdc37f15ec8c3099623305b2f11197c7cb6d9233aaa9cfa365c5f9a113321124"
+  },
+  "graph": {
+    "format": "scmixer.graph.v1",
+    "order": [
+      "host-main"
+    ],
+    "lanes": [
+      {
+        "id": "host-main",
+        "name": "Signal hôte",
+        "kind": "source",
+        "width": 2,
+        "busCount": 4,
+        "ops": [
+          {
+            "kind": "laneTap",
+            "id": "step-a80943cd-f7f7-45ac-b4f4-66f840538645",
+            "bus": 0,
+            "left": 1
+          },
+          {
+            "kind": "laneTap",
+            "bus": 0,
+            "left": 2
+          },
+          {
+            "kind": "laneMeter",
+            "bus": 1,
+            "meter": "band-362c7425-8d02-4138-8a8a-71b7277c25ad"
+          },
+          {
+            "kind": "faust",
+            "id": "step-61325e1c-cd3a-49b3-b54a-dae19cb81552",
+            "bus": 2,
+            "args": {
+              "crossover": 100,
+              "punch": 0,
+              "sustain": 4,
+              "threshold": -12,
+              "ratio": 4,
+              "detectorAttack": 65,
+              "detectorRelease": 180,
+              "mix": 100,
+              "modDepth_punch": 10,
+              "modDepth_sustain": 3
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "faust.lowend",
+            "familyName": "Low End",
+            "sheet": {
+              "scope": "lane",
+              "stage": "faust.lowend"
+            },
+            "controls": [
+              {
+                "control": "crossover",
+                "label": "crossover",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "log": true,
+                "unit": "Hz",
+                "group": "main"
+              },
+              {
+                "control": "detectorAttack",
+                "label": "detectorAttack",
+                "type": "number",
+                "min": 15,
+                "max": 100,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "detectorRelease",
+                "label": "detectorRelease",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "mix",
+                "label": "mix",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "unit": "%",
+                "group": "main"
+              },
+              {
+                "control": "punch",
+                "label": "punch",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "ratio",
+                "label": "ratio",
+                "type": "number",
+                "min": 1,
+                "max": 100,
+                "group": "main"
+              },
+              {
+                "control": "sustain",
+                "label": "sustain",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "threshold",
+                "label": "threshold",
+                "type": "number",
+                "min": -72,
+                "max": 0,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "modDepth_punch",
+                "label": "Profondeur · punch",
+                "type": "number",
+                "min": -72,
+                "max": 72,
+                "unit": "dB",
+                "group": "modulation"
+              },
+              {
+                "control": "modDepth_sustain",
+                "label": "Profondeur · sustain",
+                "type": "number",
+                "min": -72,
+                "max": 72,
+                "unit": "dB",
+                "group": "modulation"
+              }
+            ]
+          },
+          {
+            "kind": "laneMeter",
+            "bus": 2,
+            "meter": "band-7745f21e-549c-4c9d-9e9f-bddfd86f9250"
+          },
+          {
+            "kind": "laneSum",
+            "id": "step-a80943cd-f7f7-45ac-b4f4-66f840538645#sum1",
+            "sumId": "step-668e0e2d-9e2f-4e63-a4ea-e1b1ab0773d9",
+            "bus": 0,
+            "left": 1,
+            "right": 2,
+            "args": {
+              "leftGain": 1,
+              "rightGain": 1
+            },
+            "bands": [
+              [
+                "band-362c7425-8d02-4138-8a8a-71b7277c25ad",
+                1
+              ],
+              [
+                "band-7745f21e-549c-4c9d-9e9f-bddfd86f9250",
+                2
+              ]
+            ]
+          },
+          {
+            "kind": "laneTap",
+            "id": "step-e856c2b9-d9f4-4479-9c60-73b039872607",
+            "bus": 0,
+            "left": 3
+          },
+          {
+            "kind": "laneTap",
+            "bus": 0,
+            "left": 4
+          },
+          {
+            "kind": "laneMeter",
+            "bus": 3,
+            "meter": "band-43adbee8-f6ad-4ab0-b1de-fa7565839ec9"
+          },
+          {
+            "kind": "faust",
+            "id": "step-4168200a-d539-44f8-b24d-0aa01c2c0c4f",
+            "bus": 4,
+            "args": {
+              "crossover": 120,
+              "punch": 3,
+              "sustain": -3,
+              "threshold": -12,
+              "ratio": 2,
+              "detectorAttack": 45,
+              "detectorRelease": 120,
+              "mix": 100,
+              "modDepth_punch": -12,
+              "modDepth_sustain": -2
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "faust.lowend",
+            "familyName": "Low End",
+            "sheet": {
+              "scope": "lane",
+              "stage": "faust.lowend"
+            },
+            "controls": [
+              {
+                "control": "crossover",
+                "label": "crossover",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "log": true,
+                "unit": "Hz",
+                "group": "main"
+              },
+              {
+                "control": "detectorAttack",
+                "label": "detectorAttack",
+                "type": "number",
+                "min": 15,
+                "max": 100,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "detectorRelease",
+                "label": "detectorRelease",
+                "type": "number",
+                "min": 50,
+                "max": 300,
+                "unit": "ms",
+                "group": "main"
+              },
+              {
+                "control": "mix",
+                "label": "mix",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "unit": "%",
+                "group": "main"
+              },
+              {
+                "control": "punch",
+                "label": "punch",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "ratio",
+                "label": "ratio",
+                "type": "number",
+                "min": 1,
+                "max": 100,
+                "group": "main"
+              },
+              {
+                "control": "sustain",
+                "label": "sustain",
+                "type": "number",
+                "min": -36,
+                "max": 36,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "threshold",
+                "label": "threshold",
+                "type": "number",
+                "min": -72,
+                "max": 0,
+                "unit": "dB",
+                "group": "main"
+              },
+              {
+                "control": "modDepth_punch",
+                "label": "Profondeur · punch",
+                "type": "number",
+                "min": -72,
+                "max": 72,
+                "unit": "dB",
+                "group": "modulation"
+              },
+              {
+                "control": "modDepth_sustain",
+                "label": "Profondeur · sustain",
+                "type": "number",
+                "min": -72,
+                "max": 72,
+                "unit": "dB",
+                "group": "modulation"
+              }
+            ]
+          },
+          {
+            "kind": "laneMeter",
+            "bus": 4,
+            "meter": "band-fdd7e379-ebc9-40b7-8089-14964715b0d0"
+          },
+          {
+            "kind": "laneSum",
+            "id": "step-e856c2b9-d9f4-4479-9c60-73b039872607#sum1",
+            "sumId": "step-a8ab5592-77fd-480c-871a-64928811293b",
+            "bus": 0,
+            "left": 3,
+            "right": 4,
+            "args": {
+              "leftGain": 1,
+              "rightGain": 1
+            },
+            "bands": [
+              [
+                "band-43adbee8-f6ad-4ab0-b1de-fa7565839ec9",
+                3
+              ],
+              [
+                "band-fdd7e379-ebc9-40b7-8089-14964715b0d0",
+                4
+              ]
+            ]
+          }
+        ],
+        "bands": [
+          {
+            "id": "band-362c7425-8d02-4138-8a8a-71b7277c25ad",
+            "name": "Sec",
+            "bus": 1,
+            "gain": {
+              "op": 5,
+              "control": "leftGain"
+            }
+          },
+          {
+            "id": "band-7745f21e-549c-4c9d-9e9f-bddfd86f9250",
+            "name": "Traité",
+            "bus": 2,
+            "gain": {
+              "op": 5,
+              "control": "rightGain"
+            }
+          },
+          {
+            "id": "band-43adbee8-f6ad-4ab0-b1de-fa7565839ec9",
+            "name": "Sec",
+            "bus": 3,
+            "gain": {
+              "op": 11,
+              "control": "leftGain"
+            }
+          },
+          {
+            "id": "band-fdd7e379-ebc9-40b7-8089-14964715b0d0",
+            "name": "Traité",
+            "bus": 4,
+            "gain": {
+              "op": 11,
+              "control": "rightGain"
+            }
+          }
+        ],
+        "destinations": []
+      }
+    ],
+    "defs": [
+      {
+        "name": "faust.lowend",
+        "width": 2,
+        "faust": {
+          "id": "faust.lowend",
+          "sourceSha256": "182b71113ace99b2915e1cf1c898bbd559afa8d2c23232dacd03021bf7167611",
+          "modulation": [
+            {
+              "source": "envelope",
+              "parameter": "punch",
+              "attackMs": 10,
+              "releaseMs": 100
+            },
+            {
+              "source": "lfo",
+              "parameter": "sustain",
+              "rateHz": 17
+            }
+          ]
+        }
+      }
+    ],
+    "host": {
+      "input": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "output": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "sidechain": {
+        "lane": "host-main",
+        "width": 1
+      }
+    }
+  },
+  "layout": {
+    "interface": {
+      "tabs": [
+        "Signal hôte"
+      ],
+      "blocks": {
+        "s0": {
+          "tab": 1
+        }
+      },
+      "pages": {
+        "0": {
+          "columns": 8,
+          "elements": {
+            "#1": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "band-362c7425-8d02-4138-8a8a-71b7277c25ad",
+              "control": "band.level",
+              "render": "fader",
+              "shape": "marker"
+            },
+            "#2": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "band-7745f21e-549c-4c9d-9e9f-bddfd86f9250",
+              "control": "band.level",
+              "render": "fader",
+              "shape": "marker"
+            },
+            "#3": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "band-43adbee8-f6ad-4ab0-b1de-fa7565839ec9",
+              "control": "band.level",
+              "render": "fader",
+              "shape": "marker"
+            },
+            "#4": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "band-fdd7e379-ebc9-40b7-8089-14964715b0d0",
+              "control": "band.level",
+              "render": "fader",
+              "shape": "marker"
+            },
+            "#5": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-61325e1c-cd3a-49b3-b54a-dae19cb81552",
+              "control": "faust.lowend.modDepth_punch",
+              "render": "knob"
+            },
+            "#6": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-61325e1c-cd3a-49b3-b54a-dae19cb81552",
+              "control": "faust.lowend.modDepth_sustain",
+              "render": "knob"
+            },
+            "#7": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-4168200a-d539-44f8-b24d-0aa01c2c0c4f",
+              "control": "faust.lowend.modDepth_punch",
+              "render": "knob"
+            },
+            "#8": {
+              "kind": "control",
+              "lane": "s0",
+              "op": "step-4168200a-d539-44f8-b24d-0aa01c2c0c4f",
+              "control": "faust.lowend.modDepth_sustain",
+              "render": "knob"
+            },
+            "#9": {
+              "kind": "meter",
+              "lane": "s0",
+              "at": "entry:band-362c7425-8d02-4138-8a8a-71b7277c25ad",
+              "shape": "numeric"
+            },
+            "#10": {
+              "kind": "meter",
+              "lane": "s0",
+              "at": "entry:band-7745f21e-549c-4c9d-9e9f-bddfd86f9250",
+              "shape": "numeric"
+            },
+            "#11": {
+              "kind": "meter",
+              "lane": "s0",
+              "at": "entry:band-43adbee8-f6ad-4ab0-b1de-fa7565839ec9",
+              "shape": "numeric"
+            },
+            "#12": {
+              "kind": "meter",
+              "lane": "s0",
+              "at": "entry:band-fdd7e379-ebc9-40b7-8089-14964715b0d0",
+              "shape": "numeric"
+            }
+          }
+        }
+      }
+    }
+  }
+}
