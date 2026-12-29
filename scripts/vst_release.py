@@ -48,6 +48,13 @@ def verify(archive, digest, folder, warm, commit, run):
                     and z.getinfo("sources/WarmChannel.dsp").file_size, "Provenance JUCE incorrecte.")
             tests = "Essais DSP Faust et hôte JUCE réussis. Effet expérimental."
         else:
+            studio = f"{plugin}.vst3/Contents/x86_64-win/Studio/"
+            files = ("StudioWindow.exe", "Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "platforms/qwindows.dll")
+            require(all(studio + name in names and z.getinfo(studio + name).file_size for name in files),
+                    "Éditeur Qt incomplet.")
+            editor = z.read(studio + "StudioWindow.exe")
+            require(editor.startswith(b"MZ") and sha(editor) == p.get("editorSha256", "").lower(),
+                    "Empreinte de l’éditeur incorrecte.")
             data = z.read("model.json")
             model = json.loads(data)
             require(p["builder"] == commit and p["modelSha256"].lower() == sha(data)
@@ -61,6 +68,18 @@ def verify(archive, digest, folder, warm, commit, run):
             tests = (f"Rendu audio et {result[1]} tests du Validator Steinberg réussis. "
                      "Les fréquences d’échantillonnage fractionnaires sont refusées.")
     return plugin, tests
+
+
+def verified_installer(archive, plugin, version):
+    with zipfile.ZipFile(archive) as z:
+        setup = json.loads(z.read("setup.json"))
+        binary = z.read("Setup-VST3.exe")
+    require(setup["plugin"] == plugin and setup["version"] == version
+            and binary.startswith(b"MZ") and sha(binary) == setup["sha256"].lower(),
+            "Installeur différent de celui testé sur Windows.")
+    installer = archive.with_suffix(".Setup.exe")
+    installer.write_bytes(binary)
+    return installer, setup["sha256"].lower()
 
 
 def main(directory):
@@ -82,17 +101,22 @@ def main(directory):
                        stdout=stream, check=True)
     plugin, tests = verify(archive, item["digest"], folder, warm, commit, run)
     digest = item["digest"].removeprefix("sha256:")
-    checksum = directory / (filename + ".sha256")
-    checksum.write_text(f"{digest}  {filename}\n")
+    installer, setup_digest = verified_installer(archive, plugin, version)
+    checksum = directory / "SHA256SUMS.txt"
+    checksum.write_text(f"{digest}  {filename}\n{setup_digest}  {installer.name}\n")
     title = f"{plugin} · VST3 v{version} · Windows x64"
     notes = directory / "notes.md"
     notes.write_text(
         f"{tests} Essai dans le DAW à effectuer avant publication.\n\n"
-        f"Extrayez le dossier complet `{plugin}.vst3` dans "
+        f"Fermez le DAW et exécutez `{installer.name}` en tant qu’administrateur. "
+        "L’installeur non signé inclut le redistribuable Microsoft Visual C++ x64. "
+        "La désinstallation se fait dans les applications installées de Windows.\n\n"
+        f"Le ZIP fournit les sources et le bundle `{plugin}.vst3`. "
+        "Pour une installation manuelle, extrayez le bundle complet dans "
         "`C:\\Program Files\\Common Files\\VST3\\` puis relancez l’analyse des plugins.\n\n"
         f"[Compilation](https://github.com/{repo}/actions/runs/{run}) · "
-        f"[Sources](https://github.com/{repo}/commit/{commit})\n\nSHA-256 `{digest}`\n")
-    url = draft(repo, tag, commit, title, notes, archive, checksum)
+        f"[Sources](https://github.com/{repo}/commit/{commit})\n\nSHA-256 installeur `{setup_digest}`\n")
+    url = draft(repo, tag, commit, title, notes, archive, checksum, installer)
     with open(env["GITHUB_STEP_SUMMARY"], "a") as summary:
         print(f"[Brouillon vérifié · {title}]({url})", file=summary)
 

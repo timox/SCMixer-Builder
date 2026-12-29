@@ -26,6 +26,45 @@ def uid(key):
     return ','.join('0x' + digest[i:i+8] for i in range(0, 32, 8))
 
 
+def host_parameters(graph, layout, tables):
+    """Keep legacy DSP keys. Each editable insert gets its own executor switch."""
+    keys = [tables['keys'][c['value']] for c in tables['controls']]
+    identities = keys.copy()
+    extras = []
+    by_key = {key: i for i, key in enumerate(tables['keys'])}
+    constants = set(layout.get('interface', {}).get('constants', []))
+    slots = {tables['keys'][row['bypass']]: row['bypass']
+             for row in tables['ops'] if row['bypass'] >= 0}
+    for lane in graph['lanes']:
+        for index, op in enumerate(lane['ops']):
+            if not op.get('inserted') or op['family'] + '.active' in constants:
+                continue
+            key = f"{lane['id']}:{index}:@bypass"
+            if key not in slots or key in keys or not op.get('id'):
+                raise ValueError(f'Contournement sans liaison unique : {key}')
+            extras.append((slots[key], index + 1, False))
+            keys.append(key)
+            # The slot belongs to this build, but automation follows the stable step.
+            identities.append(f"step:{op['id']}:@bypass")
+        # The dry/wet gain is an executor value of the summing operation.
+        if 'band.level' not in constants:
+            for index, band in enumerate(lane.get('bands', [])):
+                gain = band['gain']
+                key = f"{lane['id']}:{gain['op']}:{gain['control']}"
+                if key not in by_key or key in keys or not band.get('id'):
+                    raise ValueError(f'Niveau de branche sans liaison unique : {key}')
+                extras.append((by_key[key], index + 1, True))
+                keys.append(key)
+                identities.append(f"band:{band['id']}:level")
+    ids = []
+    for identity in identities:
+        tag = int(hashlib.sha256(identity.encode()).hexdigest()[:8], 16) & 0x7fffffff
+        if not tag or tag in ids:
+            raise ValueError(f'Collision ParamID {identity}')
+        ids.append(tag)
+    return keys, ids, extras
+
+
 def main():
     parser = argparse.ArgumentParser()
     for arg in ('scmixer', 'tools', 'fc', 'out'):
@@ -45,18 +84,22 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     controls = generate_dsps(graph['defs'], out / 'work', out, tools['sclang'], tools['faust'],
                              tools['lib'], args.fc, vectorize=False)
-    tables = write_graph_data(graph, controls, out)
-    ids = []
-    for control in tables['controls']:
-        key = tables['keys'][control['value']]
-        tag = int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) & 0x7fffffff
-        if not tag or tag in ids:
-            raise ValueError(f'Collision ParamID {key}')
-        ids.append(tag)
+    from profile_data import probe_points
+    points = probe_points(graph, data['layout'])
+    tables = write_graph_data(graph, controls, out, points)
+    (out / 'MeterConfig.h').write_text(
+        f'namespace studio {{ inline constexpr int meterPoints = {len(points)}; }}\n')
+    studio = {k: data[k] for k in ('graph', 'layout', 'modelName')}
+    studio['keys'], ids, extras = host_parameters(graph, data['layout'], tables)
+    studio['eq'] = json.loads((args.scmixer / 'engine/src/contract/portable-eq.json').read_bytes())
+    (out / 'studio.json').write_text(json.dumps(studio, allow_nan=False), encoding='utf8')
+    rows = ','.join(f'{{{slot},{number},{int(level)}}}' for slot, number, level in extras)
     (out / 'Model.h').write_text(
         f'#define MODEL_NAME "{args.name}"\n'
         f'static DECLARE_UID(ProcessorUid,{uid(args.name + "/processor")});\n'
         f'static DECLARE_UID(ControllerUid,{uid(args.name + "/controller")});\n'
+        'struct ExecutorControl { int value, number; bool level; };\n'
+        f'inline constexpr std::array<ExecutorControl, {len(extras)}> extras = {{{{{rows}}}}};\n'
         'inline constexpr unsigned tags[] = {' + ','.join(map(str, ids or [0])) + '};\n')
     (out / 'config.cmake').write_text(
         f'set(MODEL "{args.name}")\nset(PORTABLE "{portable.as_posix()}")\n'

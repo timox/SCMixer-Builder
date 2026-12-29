@@ -5,6 +5,8 @@ on:
       - 'vst/mix3-warm-channel/**'
       - '.github/workflows/warm-channel.yml'
       - 'scripts/*vst_release.py'
+      - 'scripts/vst_setup.*'
+      - 'scripts/release.py'
   workflow_dispatch:
     inputs:
       draft:
@@ -124,6 +126,11 @@ jobs:
             tests = 'ctest Release: faust_render, vst3_host'
           } | ConvertTo-Json | Set-Content "$dest/provenance.json" -Encoding utf8NoBOM
           "VST_ARTIFACT=$dest" >> $env:GITHUB_ENV
+      - name: Tester l’installation, la réparation et la désinstallation VST3
+        if: (github.event_name == 'pull_request' || inputs.draft)
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version || '0.0.0' }}
+        run: ./scripts/vst_setup.ps1 -Artifact "$env:VST_ARTIFACT" -Plugin "Timox Mix3 Warm Channel"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ${{ matrix.vst }}-Windows-x64
@@ -141,7 +148,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Vérifier le ZIP et joindre sa somme SHA-256 au brouillon
+      - name: Joindre le ZIP et l’installeur vérifiés au brouillon
         env:
           GH_TOKEN: ${{ github.token }}
           FOLDER: ${{ inputs.vst }}
