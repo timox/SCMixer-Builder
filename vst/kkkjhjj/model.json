@@ -1,0 +1,399 @@
+{
+  "format": "scmixer.mixer.v3",
+  "deliveryTarget": "vst3",
+  "hostContent": {
+    "deliveryTarget": "vst3",
+    "lanes": [
+      {
+        "kind": "host",
+        "id": "host-main",
+        "name": "Signal hôte",
+        "revision": 1,
+        "width": 2,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-608c720c-8469-4b8b-88c8-ceba8421e36e",
+            "effect": "scvst.acid01",
+            "sourceSha256": "0220a1f4fb21878ce453fb4cd5b6744c59040709d8447d14d227e8f79fe2239e",
+            "values": {
+              "base": 180,
+              "bpm": 140,
+              "decay": 5,
+              "drive": 7,
+              "niveau": 0.419999987,
+              "octaves": 4,
+              "resonance": 0.819999993,
+              "sync": 1
+            },
+            "bypass": false,
+            "custom": true
+          },
+          {
+            "id": "step-1c573fcf-6ccc-4f11-a38e-e9b7cd59ef5e",
+            "bypass": false,
+            "type": "splitter",
+            "mode": "copy",
+            "bands": [
+              {
+                "laneId": "band-7cbb5f90-ab49-44e2-8e4d-01a1de989ab5",
+                "fromHz": 0,
+                "toHz": 24000
+              },
+              {
+                "laneId": "band-3aa5da35-7f63-47d6-8fe8-79d2fbe9ed70",
+                "fromHz": 0,
+                "toHz": 24000
+              }
+            ]
+          },
+          {
+            "id": "step-086f3bf5-4819-4873-a2ba-a7dced6786f0",
+            "bypass": false,
+            "type": "sum",
+            "splitterId": "step-1c573fcf-6ccc-4f11-a38e-e9b7cd59ef5e"
+          }
+        ],
+        "destinations": []
+      },
+      {
+        "id": "band-7cbb5f90-ab49-44e2-8e4d-01a1de989ab5",
+        "name": "Sec",
+        "revision": 1,
+        "steps": [],
+        "kind": "band",
+        "splitterId": "step-1c573fcf-6ccc-4f11-a38e-e9b7cd59ef5e",
+        "destinations": []
+      },
+      {
+        "id": "band-3aa5da35-7f63-47d6-8fe8-79d2fbe9ed70",
+        "name": "Traité",
+        "revision": 1,
+        "steps": [
+          {
+            "type": "faust",
+            "id": "step-4a2adfac-897c-41fc-86a1-76a89b9cb89c",
+            "effect": "scvst.acid01",
+            "sourceSha256": "0220a1f4fb21878ce453fb4cd5b6744c59040709d8447d14d227e8f79fe2239e",
+            "values": {
+              "base": 180,
+              "bpm": 140,
+              "decay": 5,
+              "drive": 7,
+              "niveau": 0.419999987,
+              "octaves": 4,
+              "resonance": 0.819999993,
+              "sync": 1
+            },
+            "bypass": false,
+            "custom": true
+          }
+        ],
+        "kind": "band",
+        "splitterId": "step-1c573fcf-6ccc-4f11-a38e-e9b7cd59ef5e",
+        "destinations": []
+      }
+    ]
+  },
+  "modelName": "kkkjhjj",
+  "model": {
+    "id": "preset-76",
+    "revision": "aa8673a39604e35c2444ac1ab3849ed9f4db22b3ab6e7c8fa0d901d2895ab4a9",
+    "layoutRevision": "8640fbeec60b0f4b713886f15998dbab1b896695f493b3316aea5a755094ad21"
+  },
+  "graph": {
+    "format": "scmixer.graph.v1",
+    "order": [
+      "host-main"
+    ],
+    "lanes": [
+      {
+        "id": "host-main",
+        "name": "Signal hôte",
+        "kind": "source",
+        "width": 2,
+        "busCount": 2,
+        "ops": [
+          {
+            "kind": "faust",
+            "id": "step-608c720c-8469-4b8b-88c8-ceba8421e36e",
+            "bus": 0,
+            "args": {
+              "base": 180,
+              "bpm": 140,
+              "decay": 5,
+              "drive": 7,
+              "niveau": 0.419999987,
+              "octaves": 4,
+              "resonance": 0.819999993,
+              "sync": 1
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "scvst.acid01",
+            "familyName": "Acid - 01 Morsure",
+            "sheet": {
+              "scope": "lane",
+              "stage": "scvst.acid01"
+            },
+            "controls": [
+              {
+                "control": "base",
+                "label": "base",
+                "type": "number",
+                "min": 70,
+                "max": 1500,
+                "group": "main"
+              },
+              {
+                "control": "bpm",
+                "label": "bpm",
+                "type": "number",
+                "min": 60,
+                "max": 220,
+                "group": "main"
+              },
+              {
+                "control": "decay",
+                "label": "decay",
+                "type": "number",
+                "min": 1,
+                "max": 12,
+                "group": "main"
+              },
+              {
+                "control": "drive",
+                "label": "drive",
+                "type": "number",
+                "min": 1,
+                "max": 24,
+                "group": "main"
+              },
+              {
+                "control": "niveau",
+                "label": "niveau",
+                "type": "number",
+                "min": 0,
+                "max": 0.800000012,
+                "group": "main"
+              },
+              {
+                "control": "octaves",
+                "label": "octaves",
+                "type": "number",
+                "min": 1,
+                "max": 5,
+                "group": "main"
+              },
+              {
+                "control": "resonance",
+                "label": "resonance",
+                "type": "number",
+                "min": 0.100000001,
+                "max": 0.949999988,
+                "group": "main"
+              },
+              {
+                "control": "sync",
+                "label": "sync",
+                "type": "number",
+                "min": 0,
+                "max": 1,
+                "group": "main"
+              }
+            ]
+          },
+          {
+            "kind": "laneTap",
+            "id": "step-1c573fcf-6ccc-4f11-a38e-e9b7cd59ef5e",
+            "bus": 0,
+            "left": 1
+          },
+          {
+            "kind": "laneTap",
+            "bus": 0,
+            "left": 2
+          },
+          {
+            "kind": "laneMeter",
+            "bus": 1,
+            "meter": "band-7cbb5f90-ab49-44e2-8e4d-01a1de989ab5"
+          },
+          {
+            "kind": "faust",
+            "id": "step-4a2adfac-897c-41fc-86a1-76a89b9cb89c",
+            "bus": 2,
+            "args": {
+              "base": 180,
+              "bpm": 140,
+              "decay": 5,
+              "drive": 7,
+              "niveau": 0.419999987,
+              "octaves": 4,
+              "resonance": 0.819999993,
+              "sync": 1
+            },
+            "inserted": true,
+            "def": 0,
+            "family": "scvst.acid01",
+            "familyName": "Acid - 01 Morsure",
+            "sheet": {
+              "scope": "lane",
+              "stage": "scvst.acid01"
+            },
+            "controls": [
+              {
+                "control": "base",
+                "label": "base",
+                "type": "number",
+                "min": 70,
+                "max": 1500,
+                "group": "main"
+              },
+              {
+                "control": "bpm",
+                "label": "bpm",
+                "type": "number",
+                "min": 60,
+                "max": 220,
+                "group": "main"
+              },
+              {
+                "control": "decay",
+                "label": "decay",
+                "type": "number",
+                "min": 1,
+                "max": 12,
+                "group": "main"
+              },
+              {
+                "control": "drive",
+                "label": "drive",
+                "type": "number",
+                "min": 1,
+                "max": 24,
+                "group": "main"
+              },
+              {
+                "control": "niveau",
+                "label": "niveau",
+                "type": "number",
+                "min": 0,
+                "max": 0.800000012,
+                "group": "main"
+              },
+              {
+                "control": "octaves",
+                "label": "octaves",
+                "type": "number",
+                "min": 1,
+                "max": 5,
+                "group": "main"
+              },
+              {
+                "control": "resonance",
+                "label": "resonance",
+                "type": "number",
+                "min": 0.100000001,
+                "max": 0.949999988,
+                "group": "main"
+              },
+              {
+                "control": "sync",
+                "label": "sync",
+                "type": "number",
+                "min": 0,
+                "max": 1,
+                "group": "main"
+              }
+            ]
+          },
+          {
+            "kind": "laneMeter",
+            "bus": 2,
+            "meter": "band-3aa5da35-7f63-47d6-8fe8-79d2fbe9ed70"
+          },
+          {
+            "kind": "laneSum",
+            "id": "step-1c573fcf-6ccc-4f11-a38e-e9b7cd59ef5e#sum1",
+            "sumId": "step-086f3bf5-4819-4873-a2ba-a7dced6786f0",
+            "bus": 0,
+            "left": 1,
+            "right": 2,
+            "args": {
+              "leftGain": 1,
+              "rightGain": 1
+            },
+            "bands": [
+              [
+                "band-7cbb5f90-ab49-44e2-8e4d-01a1de989ab5",
+                1
+              ],
+              [
+                "band-3aa5da35-7f63-47d6-8fe8-79d2fbe9ed70",
+                2
+              ]
+            ]
+          }
+        ],
+        "bands": [
+          {
+            "id": "band-7cbb5f90-ab49-44e2-8e4d-01a1de989ab5",
+            "name": "Sec",
+            "bus": 1,
+            "gain": {
+              "op": 6,
+              "control": "leftGain"
+            }
+          },
+          {
+            "id": "band-3aa5da35-7f63-47d6-8fe8-79d2fbe9ed70",
+            "name": "Traité",
+            "bus": 2,
+            "gain": {
+              "op": 6,
+              "control": "rightGain"
+            }
+          }
+        ],
+        "destinations": []
+      }
+    ],
+    "defs": [
+      {
+        "name": "scvst.acid01",
+        "width": 2,
+        "faust": {
+          "id": "scvst.acid01",
+          "sourceSha256": "0220a1f4fb21878ce453fb4cd5b6744c59040709d8447d14d227e8f79fe2239e"
+        }
+      }
+    ],
+    "host": {
+      "input": {
+        "lane": "host-main",
+        "width": 2
+      },
+      "output": {
+        "lane": "host-main",
+        "width": 2
+      }
+    }
+  },
+  "layout": {
+    "interface": {
+      "tabs": [
+        "Signal hôte"
+      ],
+      "shapes": {
+        "band.level": "bars"
+      },
+      "blocks": {
+        "s0": {
+          "tab": 1
+        }
+      }
+    }
+  },
+  "scmixerVersion": "0.2.55"
+}
