@@ -8,7 +8,7 @@ Compilez une application audio autonome Windows x64 à partir d’un modèle [SC
 
 Le [workflow VST3 Windows x64](.github/workflows/vst3.yml) fabrique les effets depuis les définitions `vst/<nom>/model.json`. Voir le [guide du studio](vst/README.md) et [LowEnd Boost pour renforcer le grave](vst/README.md#renforcer-une-basse-avec-lowend-boost).
 
-Pour créer un brouillon avec le ZIP et sa somme SHA-256, suivre la [procédure de release VST3](vst/README.md#préparer-une-release-windows-x64).
+Pour créer un brouillon avec l’installeur Windows, le ZIP et leurs sommes SHA-256, suivre la [procédure de release VST3](vst/README.md#préparer-une-release-windows-x64).
 
 ## Compiler depuis un dossier
 

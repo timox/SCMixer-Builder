@@ -24,6 +24,25 @@ class VstRelease(unittest.TestCase):
             with patch.dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF=ref), self.assertRaises(ValueError):
                 release.main(None)
 
+    def test_installer_matches_windows_test(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "LowEnd.zip"
+            binary = b"MZinstaller"
+            digest = release.sha(binary)
+            for payload in [binary, binary + b"changed"]:
+                with zipfile.ZipFile(archive, "w") as z:
+                    z.writestr("Setup-VST3.exe", payload)
+                    z.writestr("setup.json", json.dumps(dict(plugin="LowEnd", version="1.1.0", sha256=digest)))
+                if payload == binary:
+                    installer, actual = release.verified_installer(archive, "LowEnd", "1.1.0")
+                    self.assertEqual((installer.read_bytes(), actual), (binary, digest))
+                    for args in [("Other", "1.1.0"), ("LowEnd", "2.0.0")]:
+                        with self.assertRaises(ValueError):
+                            release.verified_installer(archive, *args)
+                else:
+                    with self.assertRaises(ValueError):
+                        release.verified_installer(archive, "LowEnd", "1.1.0")
+
     def test_verified_assets(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(release, "ROOT", Path(tmp)):
             archive = Path(tmp) / "test.zip"
