@@ -63,18 +63,19 @@ def inspect_archive(archive, artifact, run, repo, folder, export, source):
 
 
 
-def draft(repo, tag, commit, title, notes, archive, checksum):
+def draft(repo, tag, commit, title, notes, archive, checksum, *additional):
     refs = api(repo, "git/matching-refs/tags/" + tag)
     require(not any(r["ref"] == "refs/tags/" + tag for r in refs), "Tag déjà utilisé.")
     existing = gh("api", "--paginate", f"repos/{repo}/releases?per_page=100", "--jq", ".[].tag_name")
     require(tag not in existing.decode().splitlines(), "Brouillon ou release déjà présent.")
     # GitHub keeps the tag unpublished until the maintainer publishes the draft.
+    files = (archive, checksum, *additional)
     gh("release", "create", tag, "--repo", repo, "--draft", "--target", commit,
-       "--title", title, "--notes-file", str(notes), str(archive), str(checksum))
+       "--title", title, "--notes-file", str(notes), *map(str, files))
     releases = api(repo, "releases?per_page=100")
     item, = [r for r in releases if r["tag_name"] == tag and r["draft"]]
     assets = {a["name"]: a["digest"] for a in item["assets"]}
-    for file in (archive, checksum):
+    for file in files:
         with file.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         require(assets.get(file.name) == "sha256:" + digest, "Vérifiez les fichiers du brouillon.")

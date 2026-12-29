@@ -24,7 +24,7 @@ on:
   push:
     paths: ['vst/*/model.json']
   pull_request:
-    paths: ['vst/*/model.json', 'generator/**', '.github/workflows/vst3.yml', 'scripts/*vst_release.py']
+    paths: ['vst/*/model.json', 'generator/**', '.github/workflows/vst3.yml', 'scripts/*vst_release.py', 'scripts/vst_setup.*', 'scripts/release.py']
 permissions:
   contents: read
 jobs:
@@ -171,6 +171,11 @@ jobs:
              sdk=(git -C sdk rev-parse HEAD); sdkVersion='3.8.1'; probe=(git -C probes rev-parse HEAD); mixer=(git -C mixer rev-parse HEAD);
              faustCollision=(git -C mixer/fc rev-parse HEAD); validator='passed'; faust='2.95.5' } |
              ConvertTo-Json | Set-Content artifact/provenance.json
+      - name: Tester l’installation, la réparation et la désinstallation VST3
+        if: matrix.fixture != true && (github.event_name == 'pull_request' || inputs.draft)
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version || '0.0.0' }}
+        run: ./scripts/vst_setup.ps1 -Artifact artifact -Plugin "$env:MODEL_NAME"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !matrix.fixture }}
         with:
@@ -211,7 +216,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Vérifier le ZIP et joindre sa somme SHA-256 au brouillon
+      - name: Joindre le ZIP et l’installeur vérifiés au brouillon
         env:
           GH_TOKEN: ${{ github.token }}
           FOLDER: ${{ inputs.model_name }}
