@@ -30,13 +30,15 @@ def compile_profiles(graph, model, out, tools, fc):
     call = "            executor.process(in, out, graph::outputCount, 64);"
     if source.count(call) != 1:
         raise ValueError("Shared Headless process call changed")
-    (out / "ProfileHeadless.cpp").write_text(source.replace(
+    bench = out / "measurement"
+    bench.mkdir()
+    (bench / "ProfileHeadless.cpp").write_text(source.replace(
         call, "            if (!executor.process(in, out, graph::outputCount, 64)) return 14;"),
         encoding="utf-8")
     report = {"scope": "offline-headless-graph-no-probe-analysis-or-host-cost",
               "modelSha256": digest(model),
               "headlessSourceSha256": digest(headless),
-              "headlessBenchSha256": digest(out / "ProfileHeadless.cpp"),
+              "headlessBenchSha256": digest(bench / "ProfileHeadless.cpp"),
               "faustVersion": subprocess.check_output([tools["faust"], "--version"],
                   text=True, stderr=subprocess.STDOUT).strip(),
               "sources": {e["name"]: digest(e["dsp"]) for e in plan},
@@ -62,7 +64,6 @@ def prepare_measurement(tables, out):
     from bench_faust import motion_plan, WARMUP, SECONDS
     from graph_data import OP_KINDS
     bench = out / "measurement"
-    bench.mkdir()
     prepare_input(SECONDS, tables["inputCount"], bench / "input.wav")
     motion_plan(tables, bench / "changes.txt")
     events = [line.split() for line in (bench / "changes.txt").read_text().splitlines()]
@@ -108,6 +109,16 @@ def main():
                   compilerCacheSha256=digest(args.build / "CMakeCache.txt"), results={})
     exes = {n: args.build / "Release" / ("Profile_" + n + ".exe") for n in ("reference", "candidate")}
     for n, exe in exes.items():
+        trace = args.build / ("profile-" + n + ".log")
+        content = trace.read_text(encoding="utf-8-sig").replace("\\", "/").lower()
+        expected = "/generated/" + ("reference/" if n == "reference" else "")
+        wrong = "/generated/" + ("" if n == "reference" else "reference/")
+        includes = [line for line in content.splitlines() if ("including file:" in line)]
+        for header in ("dsps.h", "d0.hpp"):
+            if not any(expected + header in line for line in includes) or any(
+                    wrong + header in line for line in includes):
+                raise ValueError(f"{n}: missing or ambiguous MSVC include trace for {header}")
+        report["profiles"][n]["includeTraceSha256"] = digest(trace)
         report["profiles"][n]["executableSha256"] = digest(exe)
     for scenario in ("full", "motion"):
         rows = {n: [] for n in exes}

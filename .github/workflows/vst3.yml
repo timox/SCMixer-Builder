@@ -2,7 +2,7 @@ name: SCMixer Builder · Studio VST3 Windows x64
 run-name: VST3 · ${{ inputs.model_name || 'Bibliothèque' }} · ${{ inputs.request }}
 on:
   push:
-    paths: ['vst/Parallel Modulation Qualification/model.json']
+    paths: ['vst/Parallel Modulation Qualification/model.json', 'generator/profile_bench.py', 'generator/CMakeLists.txt', '.github/workflows/vst3.yml']
 permissions:
   contents: read
 jobs:
@@ -124,6 +124,8 @@ jobs:
           python generator/generate.py "$env:MODEL_NAME" --scmixer mixer --tools mixer/win-bench/tools.json --fc mixer/fc --out generated
           cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated" "-DPROBE_DIR=$pwd/probes/experiments/qt-faust"
           cmake --build build --config Release --parallel 2
+          cmake --build build --config Release --target Profile_reference --verbose | Tee-Object -FilePath build/profile-reference.log
+          cmake --build build --config Release --target Profile_candidate --verbose | Tee-Object -FilePath build/profile-candidate.log
           $cpu = (Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name) -join "; "
           python generator/profile_bench.py --mixer mixer --generated generated --build build --cpu "$cpu"
           windeployqt --release --no-translations --no-compiler-runtime build/Release/Studio/StudioWindow.exe
@@ -137,9 +139,10 @@ jobs:
           New-Item -ItemType Directory artifact
           if (!(Select-String -Quiet -Path validator.txt -Pattern 'Result: [1-9][0-9]* tests passed, 0 tests failed')) { throw 'Missing successful Validator report' }
           Copy-Item validator.txt artifact
-          Copy-Item generated/profile-report.json,generated/ProfileHeadless.cpp artifact
+          Copy-Item generated/profile-report.json,generated/measurement/ProfileHeadless.cpp artifact
           Copy-Item generated/reference artifact/reference -Recurse
           Copy-Item generated/measurement/changes.txt artifact
+          Copy-Item build/profile-reference.log,build/profile-candidate.log artifact
           Copy-Item $bundle artifact -Recurse
           Copy-Item "vst/$env:MODEL_NAME/model.json" artifact
           Copy-Item generator artifact -Recurse
