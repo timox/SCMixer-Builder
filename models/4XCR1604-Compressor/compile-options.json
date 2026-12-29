@@ -2,11 +2,11 @@
   "modelSourceSha256": "da37c33dfd1a7e82457d588d4f276d4c0fc1f5caf7cb5788376631a272f331ae",
   "targets": {
     "windows-x64-fma": {
-      "candidate": "mcd0",
+      "candidate": "mcd32",
       "faustOptions": [
         "-scal",
         "-mcd",
-        "0"
+        "32"
       ],
       "faustInvocations": [
         {
@@ -19,13 +19,13 @@
             "-single",
             "-scal",
             "-mcd",
-            "0",
+            "32",
             "-cn",
             "d0",
             "-sts",
             "d0_native.dsp",
             "-o",
-            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd0\\d0.hpp"
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd32\\d0.hpp"
           ],
           "source": "d0_native.dsp",
           "sourceSha256": "b403829714a12af7de96213be6b51827d3c33e5b24dd5d76ccd5009cf8390d59",
@@ -41,12 +41,12 @@
             "-single",
             "-scal",
             "-mcd",
-            "0",
+            "32",
             "-cn",
             "d1",
             "d1.dsp",
             "-o",
-            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd0\\d1.hpp"
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd32\\d1.hpp"
           ],
           "source": "d1.dsp",
           "sourceSha256": "a888facd6718f0c663d1eada0cb628eb28e5d6d58271f1e72a64eb219286388b",
@@ -62,12 +62,12 @@
             "-single",
             "-scal",
             "-mcd",
-            "0",
+            "32",
             "-cn",
             "d2",
             "d2.dsp",
             "-o",
-            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd0\\d2.hpp"
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd32\\d2.hpp"
           ],
           "source": "d2.dsp",
           "sourceSha256": "55b77890db5da91a6cbc7e67db94c02dc7601ababe25d8c7c44ae6d6643b31a6",
@@ -83,12 +83,12 @@
             "-single",
             "-scal",
             "-mcd",
-            "0",
+            "32",
             "-cn",
             "d3",
             "d3.dsp",
             "-o",
-            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd0\\d3.hpp"
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd32\\d3.hpp"
           ],
           "source": "d3.dsp",
           "sourceSha256": "da66bc58b18fe056740c009edc019939de2c55f372e3e4b6a3c7cadcc7a0f389",
@@ -104,7 +104,7 @@
             "-single",
             "-scal",
             "-mcd",
-            "0",
+            "32",
             "-cn",
             "d4Controls",
             "-sts",
@@ -126,13 +126,13 @@
             "-single",
             "-scal",
             "-mcd",
-            "0",
+            "32",
             "-cn",
             "d4",
             "-sts",
             "d4_native.dsp",
             "-o",
-            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd0\\d4.hpp"
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd32\\d4.hpp"
           ],
           "source": "d4_native.dsp",
           "sourceSha256": "44b5b41a3edda4e1b8f28574cd5bb2a5be4673460df051474903512240d1493b",
@@ -148,12 +148,12 @@
             "-single",
             "-scal",
             "-mcd",
-            "0",
+            "32",
             "-cn",
             "d5",
             "d5.dsp",
             "-o",
-            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd0\\d5.hpp"
+            "D:\\a\\SCMixer-Builder\\SCMixer-Builder\\benchmark-results\\mcd32\\d5.hpp"
           ],
           "source": "d5.dsp",
           "sourceSha256": "73c67cfc1010dd90430fca7428776ad4ef5c0da91161284c81e4b5848e515653",
@@ -171,37 +171,37 @@
         "cxxVersion": "g++ (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
         "faustCollisionCommit": "df1fc95e8ffc453b85e6a56276a56f494c8bd22e"
       },
-      "sourceCommit": "6ae514f43a0fa3aa2bb87957b0d9da175d097203",
+      "sourceCommit": "da547d063525978973edccc7af45e5ba51840444",
       "benchmarkSources": {
         "bench_faust.py": "997c3d4d5f86d24cadf5b5ab77f141fe969740b1f1a3227f2a7698bece42d910",
-        "Headless.cpp": "08632d798ec0403a8276b6d65854e8ea0a9d295439e56b6b8e3965a5d3b49b06",
-        "portable_defs.py": "206ad2ad20496adb793b1c00949b2e251c3ade1330dab23350d9beebbb2d69f5",
+        "Headless.cpp": "3ee2f8698b37c784ba498f275ff8c3efb982803cf496bb6d16b7b14f0c833d45",
+        "portable_defs.py": "cad2c7db626aded9ff76b57c50a1fc6d732812a989214b27515702362dac5906",
         "bench.py": "84e50711180ae2ac7f9794592f051188bbb6f25bddf70cffd1c2155733c6016a"
       },
       "modelSha256": "62b06edd90d850af95b75883ee2a124f4b092cb5b217f47b8bd5fbfe57359d83",
       "measuredModelSourceSha256": "8f1c1166c385c7387876c27a9813c93d6fe12be6b6d99dfc934467c0bf5c7fa1",
-      "manifestSha256": "05be07835a495c4f6e5cfaaa7a69e9171619a02f0b3239bd05fe38f5b3bcf3df",
+      "manifestSha256": "55b9a83d6f71442a41367fcb7567f21f1553daea6a0e4dc2c738e78200dc71e4",
       "generated": {
-        "GraphData.h": "858b88adb5509ef461261aff68743973ad2b27db5ee19c61ad6196b7c2b7f2a4",
-        "Dsps.h": "aec0227e2f54612df886201c34fad386122377b5f7a04cea186ed52c2fd3e66d",
-        "d0.hpp": "9f86f08f7b7424f7af599c4d31bc4b702b05009bcc1c1f3a877af2c1d935f965",
-        "d1.hpp": "956e303596ba2aa9d2af1a6df14bd11dbb471d406fc9183df5d1beeda837de2d",
-        "d2.hpp": "e6353ca8777e9fd5ceb40aa30ceb998a930affc943f0cbef7e29e64221a9f3c5",
-        "d3.hpp": "065abff9c7acde622b9a9dec225b0f7ce42ea939aa259e371c26be2b12d59d6e",
-        "d4.hpp": "084b985338e4d376d3379ffef2f251aa5e5e7b7c2568697fa01b1c113835607d",
-        "d5.hpp": "f14b33885438b6444c15be615de525b1b1be531de31e72734b94969444bb796a"
+        "GraphData.h": "adb6594caf210b0e507de7e2322f932567a6cd36f0f92304acf7177cd162c7af",
+        "Dsps.h": "4284dcda47bd18652cb2d83692f7e0e6e07609b43a5944e628ce66a2ba36b804",
+        "d0.hpp": "a8a7424cf1bf78db937d64860d2004b8a62d11dff4e1d3a475fab9eefec8bddc",
+        "d1.hpp": "bb4acce8723e462a53c2f108c92f8fcac5c9d93a177e1becee5dceb9872c513b",
+        "d2.hpp": "8121fcba703716f898eb8241c248980384f8ce28bb283ed169586802efe5d301",
+        "d3.hpp": "1dd683b90fd2cb7258542543a2b93c16074feb57ab76c8e2c1a4f580c29a466c",
+        "d4.hpp": "1cafca0235d384bcee03e89ee02b9e107a64863a5f134b8152fffd73ffef1369",
+        "d5.hpp": "e48227e9254c7262f77d73339ffad19ca010330593a6074f40c2d8ea25c3593a"
       },
       "measurement": {
-        "candidate": "mcd0",
+        "candidate": "mcd32",
         "blocks": 27000,
-        "meanNs": 103348.2925925926,
-        "p50Ns": 94600,
-        "p99Ns": 145600,
-        "p999Ns": 192200,
-        "maxNs": 298200,
+        "meanNs": 142599.45925925925,
+        "p50Ns": 131500,
+        "p99Ns": 199800,
+        "p999Ns": 253600,
+        "maxNs": 462100,
         "overBudget": 0
       },
-      "run": "https://github.com/timox/SCMixer-Builder/actions/runs/52132341661"
+      "run": "https://github.com/timox/SCMixer-Builder/actions/runs/52494613225"
     },
     "linux-x64": {
       "candidate": "mcd0",
