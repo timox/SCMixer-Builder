@@ -50,12 +50,12 @@ jobs:
           sys.path.insert(0, 'generator')
           from generate import ROOT, folder
           name = os.environ['MODEL_NAME']
-          names = [name] if name else sorted(p.parent.name for p in (ROOT/'vst').glob('*/model.json'))
+          names = [name or 'Direct Filter Precision Qualification']
           for n in names:
               folder(n)
           # Preserve the source revision of published models whose normalized
           # parameter domains differ. Inputs still cannot select a source.
-          default_mixer = '005063f22bb9f71b0662e4e536055cef844cfeb5'
+          default_mixer = 'f8c946365504f02a7ab688ad6a7554c9fb89c7e6'
           historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
           model_mixer = {
               'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
