@@ -20,6 +20,8 @@ def save(path, data):
 def compile_profiles(graph, model, out, tools, fc):
     from portable_defs import prepare_dsps, prepare_faust, compile_dsps
     from bench_faust import CANDIDATES
+    candidate = {"LowEnd Extended": CANDIDATES["mcd0"],
+                 "LowEnd Boost": ["-vec", "-vs", "32", "-lv", "1"]}[model.parent.name]
     defs = graph["defs"]
     plan = prepare_faust(out / "work", prepare_dsps(defs, out / "work", tools["sclang"], fc))
     reference = out / "reference"
@@ -46,7 +48,7 @@ def compile_profiles(graph, model, out, tools, fc):
     expected = [e["controls"] for e in plan]
     for name, options, target in (
             ("reference", CANDIDATES["reference"], reference),
-            ("candidate", CANDIDATES["mcd0"], out)):
+            ("candidate", candidate, out)):
         record = {"faust": []}
         actual = compile_dsps(defs, plan, target, tools["faust"], tools["lib"],
                               vectorize=False, record=record, faust_options=options)
@@ -62,24 +64,26 @@ def compile_profiles(graph, model, out, tools, fc):
 def prepare_measurement(tables, out):
     from bench import prepare_input
     from bench_faust import motion_plan, WARMUP, SECONDS
-    from graph_data import OP_KINDS
     bench = out / "measurement"
     prepare_input(SECONDS, tables["inputCount"], bench / "input.wav")
     motion_plan(tables, bench / "changes.txt")
     events = [line.split() for line in (bench / "changes.txt").read_text().splitlines()]
-    # Exercise all depths and the two independent branch gains as in the
-    # already-qualified Linux campaign, using actual control addresses.
-    for op, row in enumerate(tables["ops"]):
-        for index in range(row["values"], row["values"] + row["count"]):
-            key, value = tables["values"][index]
-            if row["kind"] == OP_KINDS["Dsp"] and key.startswith("modDepth_"):
-                next_value = -value
-            elif row["kind"] == OP_KINDS["Sum"] and key in ("leftGain", "rightGain"):
-                next_value = .2 if key == "leftGain" else .8
-            else:
-                continue
-            events.extend([[str(WARMUP + 750), str(op), key, str(next_value)],
-                           [str(WARMUP + 2250), str(op), key, str(value)]])
+    # Extend the shared motion calendar to the other declared continuous
+    # controls of this model; each moves within its own domain and returns.
+    for control in tables["controls"]:
+        op, index = control["op"], control["value"]
+        key, saved = tables["values"][index]
+        if control.get("type") == "boolean" or any(
+                int(e[1]) == op and e[2] == key for e in events):
+            continue
+        lo, hi = control.get("min"), control.get("max")
+        if not lo <= saved <= hi or not lo < hi:
+            raise ValueError("Invalid benchmark control domain")
+        changed = lo + .5 * (hi - lo)
+        if changed == saved:
+            changed = lo + .25 * (hi - lo)
+        events.extend([[str(WARMUP + 750), str(op), key, format(changed, ".9g")],
+                       [str(WARMUP + 2250), str(op), key, format(saved, ".9g")]])
     if len({tuple(e[:3]) for e in events}) != len(events):
         raise ValueError("Duplicate motion event")
     (bench / "changes.txt").write_text("".join(
@@ -120,6 +124,8 @@ def main():
                 raise ValueError(f"{n}: missing or ambiguous MSVC include trace for {header}")
         report["profiles"][n]["includeTraceSha256"] = digest(trace)
         report["profiles"][n]["executableSha256"] = digest(exe)
+    if report["profiles"]["reference"]["executableSha256"] == report["profiles"]["candidate"]["executableSha256"]:
+        raise ValueError("Reference and candidate executables must be distinct")
     for scenario in ("full", "motion"):
         rows = {n: [] for n in exes}
         report["results"][scenario] = rows

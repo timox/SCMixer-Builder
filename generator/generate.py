@@ -82,8 +82,8 @@ def main():
     from profile_bench import compile_profiles, prepare_measurement
     out = args.out
     out.mkdir(parents=True, exist_ok=False)
-    if args.name != "Parallel Modulation Qualification":
-        raise ValueError("This branch qualifies only the parallel modulation fixture")
+    if args.name not in ("LowEnd Extended", "LowEnd Boost"):
+        raise ValueError("This branch qualifies only the selected LowEnd models")
     controls = compile_profiles(graph, model, out, tools, args.fc)
     from profile_data import probe_points
     points = probe_points(graph, data['layout'])

@@ -2,7 +2,7 @@ name: SCMixer Builder · Studio VST3 Windows x64
 run-name: VST3 · ${{ inputs.model_name || 'Bibliothèque' }} · ${{ inputs.request }}
 on:
   push:
-    paths: ['vst/Parallel Modulation Qualification/model.json', 'generator/profile_bench.py', 'generator/CMakeLists.txt', '.github/workflows/vst3.yml']
+    paths: ['vst/LowEnd Extended/model.json', 'vst/LowEnd Boost/model.json', 'generator/profile_bench.py', 'generator/CMakeLists.txt', '.github/workflows/vst3.yml']
 permissions:
   contents: read
 jobs:
@@ -28,7 +28,7 @@ jobs:
           sys.path.insert(0, 'generator')
           from generate import ROOT, folder
           name = os.environ['MODEL_NAME']
-          names = ['Parallel Modulation Qualification']
+          names = ['LowEnd Extended', 'LowEnd Boost']
           for n in names:
               folder(n)
           # Preserve the source revision of published models whose normalized
