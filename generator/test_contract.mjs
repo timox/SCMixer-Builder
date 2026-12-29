@@ -13,11 +13,13 @@ try {
   function run(model, valid) {
     const file = join(dir, 'model.json');
     writeFileSync(file, JSON.stringify(model));
-    const result = spawnSync(process.execPath, [check, file, model.modelName], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [check, file, model.modelName, '--faustcollision'], { encoding: 'utf8' });
     assert.ifError(result.error);
     assert.equal(result.status, valid ? 0 : 1, result.stderr);
+    if (valid) assert.match(result.stdout.trim(), /^(true|false)$/);
+    return result.stdout.trim();
   }
-  run(sample, true);
+  const dependency = run(sample, true);
   run({ ...sample, deliveryTarget: 'standalone' }, false);
   const tampered = structuredClone(sample);
   tampered.graph.host.output.width = 3;
@@ -25,6 +27,7 @@ try {
   const unknown = structuredClone(sample);
   unknown.hostContent.lanes[0].steps[0].type = 'laneFile';
   run(unknown, false);
+  console.log(dependency);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

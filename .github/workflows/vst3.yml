@@ -100,12 +100,6 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vanderaalle/faustcollision
-          ref: df1fc95e8ffc453b85e6a56276a56f494c8bd22e
-          path: mixer/fc
-          persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
           repository: steinbergmedia/vst3sdk
           ref: 3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
           path: sdk
@@ -134,15 +128,30 @@ jobs:
         if: matrix.fixture
         working-directory: mixer
         run: node ../generator/parallel_fixture.mjs ../vst
-      - name: Générer le plugin et vérifier le rendu audio
+      - name: Vérifier le modèle et déterminer ses dépendances Faust
+        id: dependencies
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           python generator/stage.py
           Push-Location mixer
-          node ../generator/test_contract.mjs "../vst/$env:MODEL_NAME/model.json"
+          $needs = node ../generator/test_contract.mjs "../vst/$env:MODEL_NAME/model.json"
           Pop-Location
+          Write-Host "FaustCollision required: $needs"
+          "faustcollision=$needs" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.dependencies.outputs.faustcollision == 'true'
+        with:
+          repository: vanderaalle/faustcollision
+          ref: df1fc95e8ffc453b85e6a56276a56f494c8bd22e
+          path: mixer/fc
+          persist-credentials: false
+      - name: Générer le plugin et vérifier le rendu audio
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           python generator/generate.py "$env:MODEL_NAME" --scmixer mixer --tools mixer/win-bench/tools.json --fc mixer/fc --out generated
           cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated" "-DPROBE_DIR=$pwd/probes/experiments/qt-faust"
           cmake --build build --config Release --parallel 2
@@ -167,9 +176,13 @@ jobs:
           Copy-Item mixer/experiments/qt-faust/portable/Graph*.h artifact
           Copy-Item mixer/experiments/qt-faust/portable/NativeBiquad.h artifact
           Copy-Item probes/experiments/qt-faust/Probe.h artifact
+          $fcRevision = $null
+          if ('${{ steps.dependencies.outputs.faustcollision }}' -eq 'true') {
+            $fcRevision = git -C mixer/fc rev-parse HEAD
+          }
           @{ editorSha256=(Get-FileHash $editor).Hash; binarySha256=$hash; modelSha256=(Get-FileHash artifact/model.json).Hash; builder=$env:GITHUB_SHA;
              sdk=(git -C sdk rev-parse HEAD); sdkVersion='3.8.1'; probe=(git -C probes rev-parse HEAD); mixer=(git -C mixer rev-parse HEAD);
-             faustCollision=(git -C mixer/fc rev-parse HEAD); validator='passed'; faust='2.95.5' } |
+             faustCollision=$fcRevision; validator='passed'; faust='2.95.5' } |
              ConvertTo-Json | Set-Content artifact/provenance.json
       - name: Tester l’installation, la réparation et la désinstallation VST3
         if: matrix.fixture != true && (github.event_name == 'pull_request' || inputs.draft)
