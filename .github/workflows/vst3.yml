@@ -1,30 +1,8 @@
 name: SCMixer Builder · Studio VST3 Windows x64
 run-name: VST3 · ${{ inputs.model_name || 'Bibliothèque' }} · ${{ inputs.request }}
 on:
-  workflow_dispatch:
-    inputs:
-      draft:
-        description: Créer un brouillon sur main après les tests (publication manuelle)
-        type: boolean
-        default: false
-      release_version:
-        description: Version de distribution propre à cet effet (si brouillon)
-        type: string
-        default: "1.0.0"
-      model_name:
-        description: Dossier dans vst/
-        required: true
-        type: string
-      model:
-        description: Export compressé de SCMixer (vide pour recompiler le fichier existant)
-        type: string
-      request:
-        description: Identifiant SCMixer
-        type: string
   push:
-    paths: ['vst/*/model.json']
-  pull_request:
-    paths: ['vst/*/model.json', 'generator/**', '.github/workflows/vst3.yml', 'scripts/*vst_release.py', 'scripts/vst_setup.*', 'scripts/release.py']
+    paths: ['vst/Parallel Modulation Qualification/model.json']
 permissions:
   contents: read
 jobs:
@@ -50,7 +28,7 @@ jobs:
           sys.path.insert(0, 'generator')
           from generate import ROOT, folder
           name = os.environ['MODEL_NAME']
-          names = [name] if name else sorted(p.parent.name for p in (ROOT/'vst').glob('*/model.json'))
+          names = ['Parallel Modulation Qualification']
           for n in names:
               folder(n)
           # Preserve the source revision of published models whose normalized
@@ -146,6 +124,8 @@ jobs:
           python generator/generate.py "$env:MODEL_NAME" --scmixer mixer --tools mixer/win-bench/tools.json --fc mixer/fc --out generated
           cmake -S generator -B build -A x64 "-DSDK=$pwd/sdk" "-DGENERATED=$pwd/generated" "-DPROBE_DIR=$pwd/probes/experiments/qt-faust"
           cmake --build build --config Release --parallel 2
+          $cpu = (Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name) -join "; "
+          python generator/profile_bench.py --mixer mixer --generated generated --build build --cpu "$cpu"
           windeployqt --release --no-translations --no-compiler-runtime build/Release/Studio/StudioWindow.exe
           ctest --test-dir build -C Release --no-tests=error --verbose --output-log "$pwd/validator.txt"
           $bundle = "build/VST3/Release/$env:MODEL_NAME.vst3"
@@ -157,6 +137,9 @@ jobs:
           New-Item -ItemType Directory artifact
           if (!(Select-String -Quiet -Path validator.txt -Pattern 'Result: [1-9][0-9]* tests passed, 0 tests failed')) { throw 'Missing successful Validator report' }
           Copy-Item validator.txt artifact
+          Copy-Item generated/profile-report.json,generated/ProfileHeadless.cpp artifact
+          Copy-Item generated/reference artifact/reference -Recurse
+          Copy-Item generated/measurement/changes.txt artifact
           Copy-Item $bundle artifact -Recurse
           Copy-Item "vst/$env:MODEL_NAME/model.json" artifact
           Copy-Item generator artifact -Recurse
@@ -182,44 +165,3 @@ jobs:
           name: ${{ matrix.name }}-VST3-Windows-x64
           path: artifact/
           if-no-files-found: error
-  save:
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.model != '' && github.ref_type == 'branch'
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-      - name: Déposer uniquement la définition validée, sans écraser un changement concurrent
-        env:
-          MODEL_NAME: ${{ inputs.model_name }}
-        run: |
-          python3 generator/stage.py
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- "vst/$MODEL_NAME/model.json"
-          if ! git diff --cached --quiet; then
-            git commit -m "VST3 · $MODEL_NAME"
-            git push origin "HEAD:$GITHUB_REF"
-          fi
-
-  draft:
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Joindre le ZIP et l’installeur vérifiés au brouillon
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FOLDER: ${{ inputs.model_name }}
-          PLUGIN_KIND: studio
-          RELEASE_VERSION: ${{ inputs.release_version }}
-        run: python3 -B scripts/vst_release.py

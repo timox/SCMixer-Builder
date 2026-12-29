@@ -78,15 +78,17 @@ def main():
     tools = json.loads(args.tools.read_bytes())
     portable = args.scmixer / 'experiments/qt-faust/portable'
     sys.path.insert(0, str(portable))
-    from portable_defs import generate_dsps
     from graph_data import write_graph_data
+    from profile_bench import compile_profiles, prepare_measurement
     out = args.out
     out.mkdir(parents=True, exist_ok=False)
-    controls = generate_dsps(graph['defs'], out / 'work', out, tools['sclang'], tools['faust'],
-                             tools['lib'], args.fc, vectorize=False)
+    if args.name != "Parallel Modulation Qualification":
+        raise ValueError("This branch qualifies only the parallel modulation fixture")
+    controls = compile_profiles(graph, model, out, tools, args.fc)
     from profile_data import probe_points
     points = probe_points(graph, data['layout'])
     tables = write_graph_data(graph, controls, out, points)
+    prepare_measurement(tables, out)
     (out / 'MeterConfig.h').write_text(
         f'namespace studio {{ inline constexpr int meterPoints = {len(points)}; }}\n')
     studio = {k: data[k] for k in ('graph', 'layout', 'modelName')}
