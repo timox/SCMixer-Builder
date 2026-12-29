@@ -55,7 +55,7 @@ jobs:
               folder(n)
           # Preserve the source revision of published models whose normalized
           # parameter domains differ. Inputs still cannot select a source.
-          default_mixer = '376fbcb02154c5af1783109e5a412fd581691464'
+          default_mixer = '4db17727ba6cb1c95e0cc182a294b06dc52a2112'
           historical_mixer = 'c09782b82336d3a55439cf3da9f3d4cae9ec289d'
           model_mixer = {
               'LowEnd': historical_mixer, 'LowEnd Boost': historical_mixer,
@@ -65,6 +65,7 @@ jobs:
           models = [{'name': n, 'mixer_sha': model_mixer.get(n, default_mixer)} for n in names]
           if os.environ['GITHUB_EVENT_NAME'] == 'pull_request':
               models.append({'name': 'CI Parallel Inserts', 'mixer_sha': default_mixer, 'fixture': True})
+              models.append({'name': 'CI Stereo Circuit', 'mixer_sha': default_mixer, 'circuit': True})
           print('models=' + json.dumps(models))
           PY
   build:
@@ -128,6 +129,10 @@ jobs:
         if: matrix.fixture
         working-directory: mixer
         run: node ../generator/parallel_fixture.mjs ../vst
+      - name: Exporter un circuit Studio à deux transits et entrée auxiliaire stéréo
+        if: matrix.circuit
+        working-directory: mixer
+        run: node ../generator/circuit_fixture.mjs ../vst
       - name: Vérifier le modèle et déterminer ses dépendances Faust
         id: dependencies
         shell: pwsh

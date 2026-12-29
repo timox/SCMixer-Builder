@@ -8,7 +8,7 @@
 namespace studio {
 constexpr UINT levels = WM_APP + 74, resetLevels = WM_APP + 75;
 constexpr unsigned context = 0x53434d31;
-using Frames = std::array<StereoProbe::Frame, 1 + meterPoints>;
+using Frames = std::array<StereoProbe::Frame, stripCount + meterPoints>;
 static_assert(std::is_trivially_copyable_v<Frames>);
 
 // One bounded mailbox per child. Only the VST controller and Qt touch it.

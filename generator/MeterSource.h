@@ -6,7 +6,7 @@ class MeterSource
     static_assert(graph::Frames == 64 && graph::pointCount == studio::meterPoints);
     struct Input {
         StereoProbe probe;
-        float samples[2][64]{};
+        float samples[StereoProbe::maxChannels][64]{};
         Input(int width, int rate) : probe(width, rate) {}
     };
     std::vector<Input> inputs;
@@ -15,10 +15,13 @@ class MeterSource
 public:
     explicit MeterSource(int rate) : interval(std::max(1, int(std::round(rate / (64. * 15)))))
     {
-        inputs.reserve(1 + graph::pointCount);
+        inputs.reserve(frames.size());
         inputs.emplace_back(channels, rate);
         for (auto width : graph::pointWidths)
             inputs.emplace_back(width, rate);
+        for (int i = 0; i < studio::stripCount; ++i)
+            if (i != studio::outputStrip)
+                inputs.emplace_back(studio::stripWidths[i], rate);
     }
     void reset()
     {
@@ -49,7 +52,10 @@ public:
             bool emitFrame = ++blocks >= interval;
             for (size_t i = 0; i < inputs.size(); ++i) {
                 auto &input = inputs[i];
-                input.probe.process(input.samples[0], input.samples[1], emitFrame ? &frames[i] : nullptr);
+                const float *channelsIn[StereoProbe::maxChannels];
+                for (int c = 0; c < input.probe.width; ++c)
+                    channelsIn[c] = input.samples[c];
+                input.probe.process(channelsIn, emitFrame ? &frames[i] : nullptr);
             }
             if (emitFrame) {
                 blocks = 0;

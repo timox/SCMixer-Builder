@@ -103,6 +103,17 @@ static bool testMeters(MeterHost &app, Processor &processor, studio::MeterLink &
             for (int j = 0; j < data.numSamples; ++j)
                 peak = std::max(peak, std::abs(double(side[j])));
     }
+    if (app.native) {
+        if (!app.pending || app.data[0].peak != peak)
+            return false;
+        for (int i = 0; i < studio::stripCount - 1; ++i) {
+            const int strip = studio::stripAt(i);
+            const auto &frame = app.data[1 + studio::meterPoints + i];
+            if (frame.channels != studio::stripWidths[strip]
+                || (bypass && frame.peak != (strip == graph::hostLane ? .5 : 0.)))
+                return false;
+        }
+    }
     app.dispatch();
     auto deadline = GetTickCount64() + 5000;
     while (!link.received() && GetTickCount64() < deadline) {
@@ -284,10 +295,16 @@ int main(int argc, char **argv)
         output.channelBuffers32 = out;
         float side[frames];
         std::fill_n(side, frames, 0.9f);
-        float *keyChannel = side;
+        float right[frames];
+        std::fill_n(right, frames, -0.9f);
+        float *keyChannels[] = {side, right};
         if constexpr (aux) {
-            input[1].numChannels = 1;
-            input[1].channelBuffers32 = key ? &keyChannel : nullptr;
+            SpeakerArrangement arrangement{};
+            if (processor.getBusArrangement(kInput, 1, arrangement) != kResultOk || arrangement != auxLayout)
+                return 33;
+            input[1].numChannels = auxChannels;
+            input[1].silenceFlags = auxChannels == 2 && rate == 48000 ? 1 : 0;
+            input[1].channelBuffers32 = key ? keyChannels : nullptr;
         }
         ParameterChanges changes(count + 1);
         int32 index;
@@ -351,7 +368,9 @@ int main(int argc, char **argv)
                 y[c] = ref[c] + start;
             }
             if constexpr (aux)
-                x[channels] = key ? side + start : nullptr;
+                for (int c = 0; c < auxChannels; ++c)
+                    if (key && !(input[1].silenceFlags & (1ULL << c)))
+                        x[channels + c] = keyChannels[c] + start;
             if (!executor.process(x, y, channels, length, transport))
                 return 4;
             start += length;
