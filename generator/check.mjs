@@ -14,7 +14,8 @@ assert.equal(data.format, 'scmixer.mixer.v3');
 assert.equal(data.deliveryTarget, 'vst3');
 assert.equal(data.modelName, process.argv[3]);
 // Historical releases pin revisions that predate circuit-model.js.
-const contract = data.hostContent?.lanes?.some(lane => lane.kind === 'entry')
+const circuit = data.hostContent?.lanes?.some(lane => lane.kind === 'entry');
+const contract = circuit
   ? (await load('circuit-model')).CircuitContent : HostContent;
 const content = contract.parse(data.hostContent);
 assert.equal(content.deliveryTarget, 'vst3');
@@ -26,7 +27,9 @@ const draft = LayoutSave.parse({
   icon: data.icon ?? '',
 });
 validatePortableLayout(graph, graphCatalog(graph), draft);
-assert.deepEqual(data.graph, JSON.parse(JSON.stringify(graphWithValues(graph, draft.layout.interface?.values))));
+const values = draft.layout.interface?.values;
+if (circuit) assert.equal(Object.keys(values ?? {}).length, 0, 'Studio cannot override circuit DSP values');
+assert.deepEqual(data.graph, JSON.parse(JSON.stringify(circuit ? graph : graphWithValues(graph, values))));
 
 if (process.argv[4] === '--faustcollision') {
   // Resolve the trusted definitions using the SAME function as portable-sc.mjs.

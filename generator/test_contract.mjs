@@ -27,6 +27,23 @@ try {
   const unknown = structuredClone(sample);
   unknown.hostContent.lanes[0].steps.push({ type: 'laneFile' });
   run(unknown, false);
+  if (sample.hostContent.lanes.some(lane => lane.kind === 'entry')) {
+    const wrongBus = structuredClone(sample);
+    if (wrongBus.graph.host.sidechain) {
+      wrongBus.graph.host.sidechain.width = 1;
+      run(wrongBus, false);
+    }
+    const settings = structuredClone(sample);
+    const control = settings.graph.lanes.flatMap(l => l.ops).find(op => op.controls?.length);
+    if (control) {
+      const field = control.controls[0].control;
+      const key = control.family + '.' + field;
+      const style = (settings.layout.interface ??= {});
+      style.constants = [key];
+      style.values = { [key]: control.args[field] };
+      run(settings, false);
+    }
+  }
   console.log(dependency);
 } finally {
   rmSync(dir, { recursive: true, force: true });

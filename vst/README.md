@@ -36,11 +36,17 @@ Une définition exportée suffit. Le dossier reprend exactement le nom du modèl
 
 ## Depuis le studio
 
-1. Dans Presets, choisir VST3, la largeur du bus et les effets compatibles. Créer le modèle, ouvrir le studio et enregistrer la maquette.
+1. Dans **Presets → Éditeur de chaîne VST3**, nommer le circuit et choisir une base vide ou une copie. Créer les transits et relier l’entrée hôte aux transits puis à la sortie. Vérifier les destinations pour éviter de conserver involontairement un chemin direct en parallèle. Ajouter les effets dans les transits et y régler leurs paramètres et modulations. Dans **Studio graphique**, placer les commandes et enregistrer la maquette. Les valeurs de départ restent celles de la chaîne.
 2. Dans Exporter, vérifier le dépôt et la branche. Pour conserver un modèle confidentiel, utiliser une copie privée. Le jeton du studio doit pouvoir lancer les Actions.
 3. Choisir **Déposer ou mettre à jour le modèle et compiler le VST3**. La définition est transmise par la même compression que les portables. La limite du studio est de 60 000 caractères compressés et encodés. Builder limite la décompression à 8 Mio.
 4. Suivre la demande dans les Actions du dépôt. Le job de fabrication ne peut que lire le dépôt. Après validation, le job de sauvegarde écrit uniquement `vst/<nom>/model.json` avec le jeton du workflow. Une branche protégée ou modifiée entre-temps peut refuser le dépôt. Aucun push forcé. Vérifier le résultat des deux jobs.
 5. Extraire le dossier complet `<nom>.vst3` de l’artefact Windows x64 dans le dossier VST3 de l’hôte et relancer son analyse. Ouvrir l’éditeur du plugin pour retrouver la maquette de l’atelier. Conserver le sous-dossier `Contents/x86_64-win/Studio` avec son exécutable et ses bibliothèques Qt.
+
+### Signal de commande
+
+Le circuit VST3 possède une entrée et une sortie principales stéréo. L’insertion du compresseur à clé externe ou la modulation Faust par enveloppe déclare une entrée auxiliaire stéréo. Dans le séquenceur, activer le sidechain du plugin et lui envoyer la piste de commande. Les canaux gauche et droit restent distincts. Un bus absent ou inactif fournit du silence. Les modèles historiques gardent leurs largeurs initiales, y compris les clés mono.
+
+Pour les entrées et sorties physiques, choisir **Éditeur de chaîne Standalone** dès la création. Cette cible utilise le même éditeur et son propre workflow de fabrication.
 
 ### Éditeur Windows
 
