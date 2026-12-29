@@ -9,8 +9,9 @@ constexpr int Frames = 64, pointCount = 2;
 constexpr int pointWidths[] = {1, 2};
 }
 namespace studio {
-constexpr int meterPoints = 2;
-using Frames = std::array<StereoProbe::Frame, 3>;
+constexpr int meterPoints = 2, stripCount = 3, outputStrip = 1;
+constexpr int stripWidths[] = {2, 2, 4};
+using Frames = std::array<StereoProbe::Frame, 5>;
 }
 constexpr int channels = 2;
 #include "MeterSource.h"
@@ -35,9 +36,13 @@ int main()
                 }
             }
             source.capture(out, n, [&](int p, int c) -> const float * {
+                if (p == 2) return out[c];
+                if (p == 3) return c == 3 ? mono : nullptr;
                 return p ? out[1 - c] : mono;
             }, [&](const studio::Frames &data) {
-                const auto &[end, point, swapped] = data;
+                const auto &[end, point, swapped, entry, transit] = data;
+                valid &= entry.channels == 2 && entry.peak == end.peak && transit.channels == 4 &&
+                         transit.peak == point.peak && transit.levels[0] == 0;
                 valid &= end.channels == 2 && point.channels == 1 && swapped.channels == 2;
                 if (!received)
                     valid &= end.peak == .5 && point.peak == 1.25 && swapped.peak == .5 &&

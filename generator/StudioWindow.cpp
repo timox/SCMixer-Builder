@@ -35,12 +35,14 @@ class Panel final : public QWidget
         if (m.message == studio::levels) {
             link.consume([&](const studio::Frames &frames) {
                 for (const auto &frame : frames)
-                    if (frame.channels < 1 || frame.channels > 2 || !std::isfinite(frame.peak))
+                    if (frame.channels < 1 || frame.channels > StereoProbe::maxChannels || !std::isfinite(frame.peak))
                         return false;
-                surface->feed(0, frames[0]);
+                surface->feed(studio::outputStrip, frames[0]);
+                for (int i = 0; i < studio::stripCount - 1; ++i)
+                    surface->feed(studio::stripAt(i), frames[1 + studio::meterPoints + i]);
                 for (int i = 0; i < studio::meterPoints; ++i)
                     surface->feedPoint(i, frames[i + 1]);
-                auto *meter = surface->meter[0];
+                auto *meter = surface->meter[studio::outputStrip];
                 if (meter->channelCount() != frames[0].channels)
                     return false;
                 if (meter->drawnAs() == Mixer::Meter::Peak) {
@@ -109,17 +111,17 @@ public:
         Mixer::Meter clip(Mixer::Colors{}, Mixer::Meter::styleOf("clip"));
         if (clip.drawnAs() != Mixer::Meter::Clip)
             return false;
-        surface->laneMeters[0].append(&clip);
+        surface->laneMeters[studio::outputStrip].append(&clip);
         StereoProbe::Frame observation{};
         observation.truePeak = 1.25;
-        surface->feed(0, observation);
+        surface->feed(studio::outputStrip, observation);
         bool correct = clip.clipCount() == 0;
         observation.peak = 1.;
-        surface->feed(0, observation);
-        surface->feed(0, StereoProbe::Frame{});
+        surface->feed(studio::outputStrip, observation);
+        surface->feed(studio::outputStrip, StereoProbe::Frame{});
         correct &= clip.clipCount() == 1;
         surface->resetMeters();
-        surface->laneMeters[0].removeLast();
+        surface->laneMeters[studio::outputStrip].removeLast();
         if (!correct || clip.clipCount() != 0)
             return false;
         for (auto &key : keys)

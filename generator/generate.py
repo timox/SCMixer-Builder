@@ -87,8 +87,17 @@ def main():
     from profile_data import probe_points
     points = probe_points(graph, data['layout'])
     tables = write_graph_data(graph, controls, out, points)
+    # Frame 0 is always the actual plugin output (including host bypass).
+    # All other strips have their own signals, in graph order, after the points.
+    lanes = graph['lanes']
+    output = next(i for i, lane in enumerate(lanes) if lane['id'] == graph['host']['output']['lane'])
+    widths = ','.join(str(lane['width']) for lane in lanes)
     (out / 'MeterConfig.h').write_text(
-        f'namespace studio {{ inline constexpr int meterPoints = {len(points)}; }}\n')
+        '#pragma once\nnamespace studio {\n'
+        f'inline constexpr int meterPoints = {len(points)}, outputStrip = {output}, stripCount = {len(lanes)};\n'
+        f'inline constexpr int stripWidths[] = {{{widths}}};\n'
+        'constexpr int stripAt(int i) { return i < outputStrip ? i : i + 1; }\n'
+        '}\n')
     studio = {k: data[k] for k in ('graph', 'layout', 'modelName')}
     studio['keys'], ids, extras = host_parameters(graph, data['layout'], tables)
     studio['eq'] = json.loads((args.scmixer / 'engine/src/contract/portable-eq.json').read_bytes())

@@ -448,7 +448,12 @@ public:
                 if (restartMeters.load(std::memory_order_acquire) && restartMeters.exchange(false))
                     meters->reset();
                 meters->capture(out, length, [&](int point, int side) {
-                    return bypassed ? nullptr : executor->point(point, side);
+                    if (point < studio::meterPoints)
+                        return bypassed ? nullptr : executor->point(point, side);
+                    const int strip = studio::stripAt(point - studio::meterPoints);
+                    if (bypassed)
+                        return strip == graph::hostLane ? static_cast<const float *>(in[side]) : nullptr;
+                    return executor->probe(strip, side);
                 }, [&](const studio::Frames &data) {
                     auto block = exchange.getCurrentOrNewBlock();
                     if (block.blockID == InvalidDataExchangeBlockID)

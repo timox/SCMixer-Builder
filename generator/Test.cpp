@@ -103,6 +103,17 @@ static bool testMeters(MeterHost &app, Processor &processor, studio::MeterLink &
             for (int j = 0; j < data.numSamples; ++j)
                 peak = std::max(peak, std::abs(double(side[j])));
     }
+    if (app.native) {
+        if (!app.pending || app.data[0].peak != peak)
+            return false;
+        for (int i = 0; i < studio::stripCount - 1; ++i) {
+            const int strip = studio::stripAt(i);
+            const auto &frame = app.data[1 + studio::meterPoints + i];
+            if (frame.channels != studio::stripWidths[strip]
+                || (bypass && frame.peak != (strip == graph::hostLane ? .5 : 0.)))
+                return false;
+        }
+    }
     app.dispatch();
     auto deadline = GetTickCount64() + 5000;
     while (!link.received() && GetTickCount64() < deadline) {
