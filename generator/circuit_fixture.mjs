@@ -47,6 +47,18 @@ try {
   });
   const catalog = await request('GET', '/api/parameters');
   await insert(b, catalog.source.inputCompressor.vst3Effect.variantId);
+  // Exercise the new contract through the editor, without rewriting the export.
+  const bus = await lane('GET', '/' + a.id);
+  const route = '/' + bus.id + '/steps';
+  const added = await lane('POST', route, {
+    type: 'selector', mode: 'wetDry', pointB: 'entry',
+    after: bus.steps[0].id, revision: bus.revision,
+  });
+  const wet = added.lane.steps.at(-1);
+  assert.equal(wet.wetPct, 100);
+  await lane('PATCH', route + '/' + wet.id, {
+    revision: added.lane.revision, settings: { wetPct: 37 },
+  });
   const path = '/api/models/' + id;
   const model = await request('GET', path);
   assert.equal(model.circuit, true);
@@ -55,6 +67,8 @@ try {
   assert.equal(exported.graph.host.sidechain.width, 2);
   assert.deepEqual(exported.graph.order, [entry.id, a.id, b.id, exit.id]);
   assert.deepEqual(exported.graph, model.portable);
+  assert.equal(exported.hostContent.lanes.find(l => l.id === a.id).steps.find(s => s.id === wet.id).wetPct, 37);
+  assert.deepEqual(exported.graph.lanes.flatMap(l => l.ops).find(op => op.id === wet.id).args, { wetPct: 37 });
   const event = resolve(temp, 'event.json');
   writeFileSync(event, JSON.stringify({ inputs: { model: compactModel(exported) } }));
   const result = spawnSync('python', [fileURLToPath(new URL('stage.py', import.meta.url))], {
